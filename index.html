@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Midsummer Revels – Annika</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  background: #020804;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 40px 20px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.card {
+  width: 540px;
+  min-height: 820px;
+  position: relative;
+  background: radial-gradient(ellipse at 50% 30%, #0f1f12 0%, #070e08 60%, #030603 100%);
+  overflow: hidden;
+  animation: emerge 1.8s cubic-bezier(0.23,1,0.32,1) forwards;
+  border: 1px solid rgba(80,140,80,0.15);
+}
+
+/* ── Canvases ── */
+canvas { position: absolute; inset: 0; pointer-events: none; }
+#cvFog { z-index: 2; }
+#cvFf  { z-index: 4; }
+
+/* ── Atmospheric glow ── */
+.forest-glow {
+  position: absolute; bottom: 28%; left: 50%;
+  transform: translateX(-50%);
+  width: 420px; height: 420px;
+  background: radial-gradient(ellipse, rgba(60,160,80,0.09) 0%, transparent 65%);
+  border-radius: 50%; z-index: 1;
+  animation: breathe 4s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+/* ── Canopy — sits INSIDE card, but SVG viewBox extends above y=0
+      so there's always foliage filling the gap no matter the sway  ── */
+.canopy {
+  position: absolute; top: -60px; left: 0; right: 0; height: 300px;
+  z-index: 5; pointer-events: none;
+  opacity: 0; animation: canopyDrop 2.5s 0.3s cubic-bezier(0.23,1,0.32,1) forwards;
+}
+
+/* ── Bottom foliage SVG ── */
+.shrooms-bottom {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 160px;
+  z-index: 5; pointer-events: none;
+  opacity: 0; animation: shroomsUp 2s 0.7s cubic-bezier(0.23,1,0.32,1) forwards;
+}
+
+/* Sway classes */
+.branch-sway  { animation: sway      5s ease-in-out infinite alternate; transform-origin: 0% 100%; }
+.branch-sway-r{ animation: swayR     6s ease-in-out infinite alternate; transform-origin: 100% 100%; }
+.vine-sway-l  { animation: vineSway  4s ease-in-out infinite alternate; transform-origin: 50% 0%; }
+.vine-sway-r  { animation: vineSwayR 4.5s ease-in-out infinite alternate; transform-origin: 50% 0%; }
+.vine-slow-l  { animation: vineSlowL 7s ease-in-out infinite alternate; transform-origin: 50% 0%; }
+.vine-slow-r  { animation: vineSlowR 8s ease-in-out infinite alternate; transform-origin: 50% 0%; }
+
+/* Mushroom ring glow — all five pulse, outers match inners */
+@keyframes ringGlow     { 0%,100%{opacity:.15} 50%{opacity:.75} }
+@keyframes ringGlowOuter{ 0%,100%{opacity:.12} 50%{opacity:.70} }
+@keyframes ringCap      { 0%,100%{opacity:.50} 50%{opacity:1}   }
+@keyframes ringCapOuter { 0%,100%{opacity:.45} 50%{opacity:.95} }
+/* outer left */
+.ring-glow-ol  { animation: ringGlowOuter 2.3s 0.2s ease-in-out infinite; }
+.ring-cap-ol   { animation: ringCapOuter  2.3s 0.2s ease-in-out infinite; }
+/* inner left */
+.ring-glow     { animation: ringGlow 2.0s ease-in-out infinite; }
+.ring-cap2     { animation: ringCap  2.0s ease-in-out infinite; }
+/* centre */
+.ring-glow2    { animation: ringGlow 2.6s 0.4s ease-in-out infinite; }
+.ring-cap      { animation: ringCap  2.6s 0.4s ease-in-out infinite; }
+/* inner right */
+.ring-glow3    { animation: ringGlow 1.8s 0.9s ease-in-out infinite; }
+.ring-cap3     { animation: ringCap  1.8s 0.9s ease-in-out infinite; }
+/* outer right */
+.ring-glow-or  { animation: ringGlowOuter 2.5s 1.3s ease-in-out infinite; }
+.ring-cap-or   { animation: ringCapOuter  2.5s 1.3s ease-in-out infinite; }
+
+/* ── Borders ── */
+.vine-border       { position:absolute; inset:18px; border:1px solid rgba(60,120,60,0.25); z-index:6; pointer-events:none; }
+.vine-border-inner { position:absolute; inset:24px; border:1px solid rgba(60,100,60,0.12); z-index:6; pointer-events:none; }
+
+/* ── Content ── */
+.content {
+  position: relative; z-index: 7;
+  text-align: center;
+  padding: 76px 64px 60px;
+  color: #b8d4b0;
+}
+.eyebrow {
+  font-family: 'Cormorant Garamond', serif; font-style: italic;
+  font-size: 12px; letter-spacing: 5px; color: rgba(140,200,120,0.45);
+  text-transform: lowercase; margin-bottom: 18px; animation: fadeUp 1.2s 0.4s both;
+}
+.rule { display:flex; align-items:center; gap:10px; margin:14px 0; animation: fadeUp 1.2s 0.45s both; }
+.rule-line { flex:1; height:1px; background: linear-gradient(to right, transparent, rgba(80,160,80,0.35), transparent); }
+.rule-sym  { font-size:10px; color:rgba(100,180,100,0.4); letter-spacing:5px; }
+.headline {
+  font-family: 'Cinzel Decorative', serif; font-size: 36px; font-weight: 400;
+  line-height: 1.2; color: #d4c080;
+  text-shadow: 0 0 40px rgba(100,180,80,0.25), 0 2px 20px rgba(200,168,75,0.2);
+  margin-bottom: 6px; animation: fadeUp 1.2s 0.5s both;
+}
+.subtext {
+  font-family: 'Cormorant Garamond', serif; font-style: italic;
+  font-size: 15px; color: rgba(140,200,120,0.5); letter-spacing: 1px;
+  animation: fadeUp 1.2s 0.56s both; margin-bottom: 4px;
+}
+.name {
+  font-family: 'Cinzel Decorative', serif; font-size: 30px; font-weight: 400;
+  color: #c8b870; text-shadow: 0 0 30px rgba(120,200,100,0.3);
+  animation: fadeUp 1.2s 0.62s both; margin-bottom: 8px;
+}
+.illustration { margin: 14px auto 14px; width: 160px; height: 80px; animation: fadeUp 1.2s 0.68s both; }
+.verse {
+  font-family: 'Cormorant Garamond', serif; font-style: italic;
+  font-size: 14.5px; color: rgba(160,210,150,0.55); line-height: 1.9;
+  max-width: 320px; margin: 0 auto 18px; animation: fadeUp 1.2s 0.74s both;
+}
+.details { animation: fadeUp 1.2s 0.82s both; }
+.detail-row { display:flex; gap:16px; margin:9px 0; text-align:left; align-items:baseline; }
+.dl {
+  font-family: 'Cormorant Garamond', serif; font-style: italic;
+  font-size: 11px; letter-spacing: 2px; color: rgba(100,170,90,0.5);
+  text-transform: uppercase; min-width: 56px;
+}
+.dv { font-family: 'Cormorant Garamond', serif; font-size: 17px; color: #a8c8a0; line-height: 1.45; }
+.dv strong { color: #c0d8b8; font-weight: 600; }
+.rsvp-block {
+  margin-top: 22px; padding: 14px 20px;
+  border: 1px solid rgba(70,130,70,0.2); background: rgba(30,70,30,0.15);
+  animation: fadeUp 1.2s 0.9s both;
+}
+.rsvp-label {
+  font-family: 'Cormorant Garamond', serif; font-style: italic;
+  font-size: 11px; letter-spacing: 3px; color: rgba(100,170,90,0.45);
+  text-transform: uppercase; margin-bottom: 5px;
+}
+.rsvp-contact { font-family: 'Cormorant Garamond', serif; font-size: 15px; color: rgba(160,210,150,0.6); line-height: 1.6; }
+
+/* ── Keyframes ── */
+@keyframes emerge    { from{opacity:0;transform:scale(0.96) translateY(18px)} to{opacity:1;transform:scale(1) translateY(0)} }
+@keyframes fadeUp    { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+@keyframes canopyDrop{ from{opacity:0;transform:translateY(-20px)} to{opacity:1;transform:translateY(0)} }
+@keyframes shroomsUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+@keyframes breathe   { from{opacity:.6;transform:translateX(-50%) scale(1)} to{opacity:1;transform:translateX(-50%) scale(1.1)} }
+@keyframes moonPulse { from{opacity:0.85} to{opacity:1} }
+@keyframes sway      { from{transform:rotate(-1.2deg)} to{transform:rotate(1deg)}   }
+@keyframes swayR     { from{transform:rotate(1deg)}   to{transform:rotate(-1.2deg)} }
+@keyframes vineSway  { from{transform:rotate(-1.8deg)} to{transform:rotate(1.5deg)} }
+@keyframes vineSwayR { from{transform:rotate(1.5deg)}  to{transform:rotate(-1.8deg)} }
+@keyframes vineSlowL { from{transform:rotate(-1deg)}   to{transform:rotate(0.8deg)}  }
+@keyframes vineSlowR { from{transform:rotate(0.8deg)}  to{transform:rotate(-1deg)}   }
+</style>
+</head>
+<body>
+<div class="card">
+
+  <div class="forest-glow"></div>
+  <canvas id="cvFog"></canvas>
+  <canvas id="cvFf"></canvas>
+  <div class="vine-border"></div>
+  <div class="vine-border-inner"></div>
+
+  <!-- ══ CANOPY — viewBox starts at y=-80 so there's always foliage above the card edge ══ -->
+  <svg class="canopy" viewBox="0 -80 540 300" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMin meet">
+
+    <!-- LEFT TREE — pivots from bottom-left corner of SVG bounding box -->
+    <g class="branch-sway">
+      <!-- Main trunk + branches climbing well above y=0 -->
+      <path d="M0 220 Q18 170 14 125 Q9 80 28 50 Q18 88 38 98 Q22 70 48 38 Q33 78 53 84 Q38 54 57 18 Q52 58 72 68 Q62 38 76 -2 Q71 38 88 46 Q78 14 92 -28 Q88 12 104 20 Q96 -18 108 -55"
+            stroke="rgba(30,80,35,0.65)" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+      <!-- Foliage clusters — including ones well above y=0 -->
+      <ellipse cx="53"  cy="57"  rx="23" ry="14" fill="rgba(20,60,25,0.58)" transform="rotate(-15 53 57)"/>
+      <ellipse cx="38"  cy="83"  rx="19" ry="12" fill="rgba(25,70,30,0.48)" transform="rotate(10 38 83)"/>
+      <ellipse cx="70"  cy="40"  rx="21" ry="13" fill="rgba(15,55,20,0.52)" transform="rotate(-25 70 40)"/>
+      <ellipse cx="28"  cy="104" rx="17" ry="10" fill="rgba(20,60,25,0.42)" transform="rotate(5 28 104)"/>
+      <ellipse cx="18"  cy="130" rx="14" ry="8"  fill="rgba(18,55,22,0.35)" transform="rotate(-8 18 130)"/>
+      <ellipse cx="74"  cy="18"  rx="15" ry="9"  fill="rgba(20,60,25,0.46)" transform="rotate(18 74 18)"/>
+      <ellipse cx="88"  cy="-4"  rx="15" ry="10" fill="rgba(18,58,23,0.44)" transform="rotate(-10 88 -4)"/>
+      <ellipse cx="102" cy="-28" rx="14" ry="9"  fill="rgba(16,55,20,0.40)" transform="rotate(14 102 -28)"/>
+      <ellipse cx="108" cy="-52" rx="13" ry="8"  fill="rgba(15,53,18,0.35)" transform="rotate(-6 108 -52)"/>
+    </g>
+
+    <!-- Left vine cluster 1 — fast sway, starts above y=0 -->
+    <g class="vine-sway-l">
+      <path d="M112 -30 Q105 22 111 72 Q107 102 103 140" stroke="rgba(40,110,48,0.38)" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+      <path d="M128 -24 Q121 24 125 64 Q122 90 117 122" stroke="rgba(40,100,45,0.32)" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+      <ellipse cx="111" cy="74"  rx="8" ry="4.5" fill="rgba(30,90,38,0.45)" transform="rotate(-28 111 74)"/>
+      <ellipse cx="117" cy="124" rx="6" ry="3.5" fill="rgba(30,90,35,0.38)" transform="rotate(15 117 124)"/>
+      <ellipse cx="125" cy="66"  rx="7" ry="4"   fill="rgba(35,95,40,0.40)" transform="rotate(-20 125 66)"/>
+      <ellipse cx="103" cy="142" rx="5" ry="3"   fill="rgba(28,85,33,0.35)" transform="rotate(30 103 142)"/>
+    </g>
+
+    <!-- Left vine cluster 2 — slow sway, also starts above y=0 -->
+    <g class="vine-slow-l">
+      <path d="M172 -22 Q165 30 171 82 Q168 106 165 138" stroke="rgba(38,105,44,0.30)" stroke-width="1.0" stroke-linecap="round" fill="none"/>
+      <path d="M192 -18 Q187 26 190 70" stroke="rgba(38,100,43,0.26)" stroke-width="0.9" stroke-linecap="round" fill="none"/>
+      <ellipse cx="171" cy="84"  rx="7" ry="4"   fill="rgba(30,88,36,0.38)" transform="rotate(-22 171 84)"/>
+      <ellipse cx="165" cy="140" rx="5" ry="3"   fill="rgba(28,85,33,0.32)" transform="rotate(20 165 140)"/>
+      <ellipse cx="190" cy="72"  rx="6" ry="3.5" fill="rgba(32,92,38,0.35)" transform="rotate(-15 190 72)"/>
+    </g>
+
+    <!-- RIGHT TREE — pivots from bottom-right -->
+    <g class="branch-sway-r">
+      <path d="M540 220 Q522 170 526 125 Q531 80 512 50 Q522 88 502 98 Q518 70 492 38 Q507 78 487 84 Q502 54 483 18 Q488 58 468 68 Q478 38 464 -2 Q469 38 452 46 Q462 14 448 -28 Q452 12 436 20 Q444 -18 432 -55"
+            stroke="rgba(30,80,35,0.65)" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+      <ellipse cx="487" cy="57"  rx="23" ry="14" fill="rgba(20,60,25,0.58)" transform="rotate(15 487 57)"/>
+      <ellipse cx="502" cy="83"  rx="19" ry="12" fill="rgba(25,70,30,0.48)" transform="rotate(-10 502 83)"/>
+      <ellipse cx="470" cy="40"  rx="21" ry="13" fill="rgba(15,55,20,0.52)" transform="rotate(25 470 40)"/>
+      <ellipse cx="512" cy="104" rx="17" ry="10" fill="rgba(20,60,25,0.42)" transform="rotate(-5 512 104)"/>
+      <ellipse cx="522" cy="130" rx="14" ry="8"  fill="rgba(18,55,22,0.35)" transform="rotate(8 522 130)"/>
+      <ellipse cx="466" cy="18"  rx="15" ry="9"  fill="rgba(20,60,25,0.46)" transform="rotate(-18 466 18)"/>
+      <ellipse cx="452" cy="-4"  rx="15" ry="10" fill="rgba(18,58,23,0.44)" transform="rotate(10 452 -4)"/>
+      <ellipse cx="438" cy="-28" rx="14" ry="9"  fill="rgba(16,55,20,0.40)" transform="rotate(-14 438 -28)"/>
+      <ellipse cx="432" cy="-52" rx="13" ry="8"  fill="rgba(15,53,18,0.35)" transform="rotate(6 432 -52)"/>
+    </g>
+
+    <!-- Right vine cluster 1 -->
+    <g class="vine-sway-r">
+      <path d="M428 -30 Q435 22 429 72 Q433 102 437 140" stroke="rgba(40,110,48,0.38)" stroke-width="1.3" stroke-linecap="round" fill="none"/>
+      <path d="M412 -24 Q419 24 415 64 Q418 90 423 122" stroke="rgba(40,100,45,0.32)" stroke-width="1.1" stroke-linecap="round" fill="none"/>
+      <ellipse cx="429" cy="74"  rx="8" ry="4.5" fill="rgba(30,90,38,0.45)" transform="rotate(28 429 74)"/>
+      <ellipse cx="423" cy="124" rx="6" ry="3.5" fill="rgba(30,90,35,0.38)" transform="rotate(-15 423 124)"/>
+      <ellipse cx="415" cy="66"  rx="7" ry="4"   fill="rgba(35,95,40,0.40)" transform="rotate(20 415 66)"/>
+      <ellipse cx="437" cy="142" rx="5" ry="3"   fill="rgba(28,85,33,0.35)" transform="rotate(-30 437 142)"/>
+    </g>
+
+    <!-- Right vine cluster 2 -->
+    <g class="vine-slow-r">
+      <path d="M368 -22 Q375 30 369 82 Q372 106 375 138" stroke="rgba(38,105,44,0.30)" stroke-width="1.0" stroke-linecap="round" fill="none"/>
+      <path d="M348 -18 Q353 26 350 70" stroke="rgba(38,100,43,0.26)" stroke-width="0.9" stroke-linecap="round" fill="none"/>
+      <ellipse cx="369" cy="84"  rx="7" ry="4"   fill="rgba(30,88,36,0.38)" transform="rotate(22 369 84)"/>
+      <ellipse cx="375" cy="140" rx="5" ry="3"   fill="rgba(28,85,33,0.32)" transform="rotate(-20 375 140)"/>
+      <ellipse cx="350" cy="72"  rx="6" ry="3.5" fill="rgba(32,92,38,0.35)" transform="rotate(15 350 72)"/>
+    </g>
+
+    <!-- Centre vines -->
+    <g class="vine-slow-l">
+      <path d="M248 -18 Q242 28 246 72 Q244 96 240 130" stroke="rgba(36,98,42,0.22)" stroke-width="0.85" stroke-linecap="round" fill="none"/>
+      <ellipse cx="246" cy="74" rx="5" ry="3" fill="rgba(28,84,34,0.30)" transform="rotate(-18 246 74)"/>
+    </g>
+    <g class="vine-slow-r">
+      <path d="M292 -18 Q298 28 294 72 Q296 96 300 130" stroke="rgba(36,98,42,0.22)" stroke-width="0.85" stroke-linecap="round" fill="none"/>
+      <ellipse cx="294" cy="74" rx="5" ry="3" fill="rgba(28,84,34,0.30)" transform="rotate(18 294 74)"/>
+    </g>
+  </svg>
+
+  <!-- ══ BOTTOM FOLIAGE — leaves dense at edges, tapering inward ══ -->
+  <svg class="shrooms-bottom" viewBox="0 0 540 160" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet">
+    <g stroke-linecap="round">
+      <g transform="translate(8.2,87.8) rotate(-70.0)">
+        <path d="M0 10.8 Q10.0 2.8 0 -10.8 Q-10.0 2.8 0 10.8Z"
+              fill="rgba(16,50,20,0.51)" stroke="rgba(26,74,32,0.16)" stroke-width="0.45"/>
+        <line x1="0" y1="10.8" x2="0" y2="-10.8" stroke="rgba(12,40,16,0.14)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(15.5,89.5) rotate(-69.1)">
+        <path d="M0 9.0 Q5.8 2.3 0 -9.0 Q-5.8 2.3 0 9.0Z"
+              fill="rgba(16,50,20,0.48)" stroke="rgba(26,74,32,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="9.0" x2="0" y2="-9.0" stroke="rgba(12,40,16,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(507.8,92.5) rotate(38.6)">
+        <path d="M0 6.9 Q4.7 1.8 0 -6.9 Q-4.7 1.8 0 6.9Z"
+              fill="rgba(16,50,20,0.49)" stroke="rgba(26,74,32,0.18)" stroke-width="0.45"/>
+        <line x1="0" y1="6.9" x2="0" y2="-6.9" stroke="rgba(12,40,16,0.15)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(32.6,93.6) rotate(-96.5)">
+        <path d="M0 8.6 Q8.5 2.2 0 -8.6 Q-8.5 2.2 0 8.6Z"
+              fill="rgba(16,50,20,0.45)" stroke="rgba(26,74,32,0.15)" stroke-width="0.45"/>
+        <line x1="0" y1="8.6" x2="0" y2="-8.6" stroke="rgba(12,40,16,0.13)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(533.0,94.4) rotate(87.1)">
+        <path d="M0 8.9 Q8.6 2.3 0 -8.9 Q-8.6 2.3 0 8.9Z"
+              fill="rgba(16,50,20,0.47)" stroke="rgba(26,74,32,0.19)" stroke-width="0.45"/>
+        <line x1="0" y1="8.9" x2="0" y2="-8.9" stroke="rgba(12,40,16,0.16)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(517.2,94.7) rotate(52.7)">
+        <path d="M0 10.1 Q6.8 2.6 0 -10.1 Q-6.8 2.6 0 10.1Z"
+              fill="rgba(16,50,20,0.53)" stroke="rgba(26,74,32,0.15)" stroke-width="0.45"/>
+        <line x1="0" y1="10.1" x2="0" y2="-10.1" stroke="rgba(12,40,16,0.13)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(29.3,95.6) rotate(-36.7)">
+        <path d="M0 9.7 Q7.2 2.5 0 -9.7 Q-7.2 2.5 0 9.7Z"
+              fill="rgba(16,50,20,0.46)" stroke="rgba(26,74,32,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="9.7" x2="0" y2="-9.7" stroke="rgba(12,40,16,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(497.8,97.7) rotate(79.4)">
+        <path d="M0 8.2 Q5.2 2.1 0 -8.2 Q-5.2 2.1 0 8.2Z"
+              fill="rgba(16,50,20,0.5)" stroke="rgba(26,74,32,0.14)" stroke-width="0.45"/>
+        <line x1="0" y1="8.2" x2="0" y2="-8.2" stroke="rgba(12,40,16,0.12)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(11.5,99.0) rotate(-29.9)">
+        <path d="M0 8.6 Q7.1 2.2 0 -8.6 Q-7.1 2.2 0 8.6Z"
+              fill="rgba(16,50,20,0.46)" stroke="rgba(26,74,32,0.18)" stroke-width="0.45"/>
+        <line x1="0" y1="8.6" x2="0" y2="-8.6" stroke="rgba(12,40,16,0.15)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(534.1,99.8) rotate(75.3)">
+        <path d="M0 10.0 Q8.5 2.6 0 -10.0 Q-8.5 2.6 0 10.0Z"
+              fill="rgba(16,50,20,0.44)" stroke="rgba(26,74,32,0.15)" stroke-width="0.45"/>
+        <line x1="0" y1="10.0" x2="0" y2="-10.0" stroke="rgba(12,40,16,0.13)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(539.9,100.0) rotate(86.9)">
+        <path d="M0 8.9 Q7.1 2.3 0 -8.9 Q-7.1 2.3 0 8.9Z"
+              fill="rgba(16,50,20,0.56)" stroke="rgba(26,74,32,0.18)" stroke-width="0.45"/>
+        <line x1="0" y1="8.9" x2="0" y2="-8.9" stroke="rgba(12,40,16,0.15)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(521.0,101.4) rotate(16.9)">
+        <path d="M0 7.2 Q5.2 1.9 0 -7.2 Q-5.2 1.9 0 7.2Z"
+              fill="rgba(16,50,20,0.49)" stroke="rgba(26,74,32,0.19)" stroke-width="0.45"/>
+        <line x1="0" y1="7.2" x2="0" y2="-7.2" stroke="rgba(12,40,16,0.16)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(50.0,101.4) rotate(-24.0)">
+        <path d="M0 3.6 Q2.8 0.9 0 -3.6 Q-2.8 0.9 0 3.6Z"
+              fill="rgba(16,50,20,0.54)" stroke="rgba(26,74,32,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="3.6" x2="0" y2="-3.6" stroke="rgba(12,40,16,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(54.2,101.5) rotate(-18.6)">
+        <path d="M0 7.2 Q7.1 1.9 0 -7.2 Q-7.1 1.9 0 7.2Z"
+              fill="rgba(16,50,20,0.54)" stroke="rgba(26,74,32,0.18)" stroke-width="0.45"/>
+        <line x1="0" y1="7.2" x2="0" y2="-7.2" stroke="rgba(12,40,16,0.15)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(491.7,102.5) rotate(49.5)">
+        <path d="M0 8.2 Q6.6 2.1 0 -8.2 Q-6.6 2.1 0 8.2Z"
+              fill="rgba(16,50,20,0.45)" stroke="rgba(26,74,32,0.16)" stroke-width="0.45"/>
+        <line x1="0" y1="8.2" x2="0" y2="-8.2" stroke="rgba(12,40,16,0.14)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(6.4,104.0) rotate(-84.0)">
+        <path d="M0 10.0 Q6.3 2.6 0 -10.0 Q-6.3 2.6 0 10.0Z"
+              fill="rgba(16,50,20,0.46)" stroke="rgba(26,74,32,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="10.0" x2="0" y2="-10.0" stroke="rgba(12,40,16,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(37.0,104.1) rotate(-70.0)">
+        <path d="M0 7.9 Q7.8 2.1 0 -7.9 Q-7.8 2.1 0 7.9Z"
+              fill="rgba(16,50,20,0.53)" stroke="rgba(26,74,32,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="7.9" x2="0" y2="-7.9" stroke="rgba(12,40,16,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(23.6,104.7) rotate(-58.5)">
+        <path d="M0 11.0 Q9.2 2.9 0 -11.0 Q-9.2 2.9 0 11.0Z"
+              fill="rgba(16,50,20,0.48)" stroke="rgba(26,74,32,0.16)" stroke-width="0.45"/>
+        <line x1="0" y1="11.0" x2="0" y2="-11.0" stroke="rgba(12,40,16,0.14)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(33.0,105.2) rotate(-56.0)">
+        <path d="M0 12.5 Q11.6 3.3 0 -12.5 Q-11.6 3.3 0 12.5Z"
+              fill="rgba(16,50,20,0.54)" stroke="rgba(26,74,32,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="12.5" x2="0" y2="-12.5" stroke="rgba(12,40,16,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(25.6,105.2) rotate(-63.4)">
+        <path d="M0 6.8 Q4.6 1.8 0 -6.8 Q-4.6 1.8 0 6.8Z"
+              fill="rgba(16,50,20,0.47)" stroke="rgba(26,74,32,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="6.8" x2="0" y2="-6.8" stroke="rgba(12,40,16,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(71.1,106.2) rotate(-39.5)">
+        <path d="M0 7.3 Q7.0 1.9 0 -7.3 Q-7.0 1.9 0 7.3Z"
+              fill="rgba(16,50,20,0.44)" stroke="rgba(26,74,32,0.19)" stroke-width="0.45"/>
+        <line x1="0" y1="7.3" x2="0" y2="-7.3" stroke="rgba(12,40,16,0.16)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(515.2,106.3) rotate(40.9)">
+        <path d="M0 10.5 Q9.8 2.7 0 -10.5 Q-9.8 2.7 0 10.5Z"
+              fill="rgba(16,50,20,0.54)" stroke="rgba(26,74,32,0.19)" stroke-width="0.45"/>
+        <line x1="0" y1="10.5" x2="0" y2="-10.5" stroke="rgba(12,40,16,0.16)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(483.5,106.5) rotate(36.2)">
+        <path d="M0 6.4 Q4.3 1.7 0 -6.4 Q-4.3 1.7 0 6.4Z"
+              fill="rgba(16,50,20,0.49)" stroke="rgba(26,74,32,0.16)" stroke-width="0.45"/>
+        <line x1="0" y1="6.4" x2="0" y2="-6.4" stroke="rgba(12,40,16,0.14)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(64.6,106.5) rotate(-79.3)">
+        <path d="M0 5.1 Q4.7 1.3 0 -5.1 Q-4.7 1.3 0 5.1Z"
+              fill="rgba(16,50,20,0.49)" stroke="rgba(26,74,32,0.15)" stroke-width="0.45"/>
+        <line x1="0" y1="5.1" x2="0" y2="-5.1" stroke="rgba(12,40,16,0.13)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(38.6,106.9) rotate(-42.9)">
+        <path d="M0 10.5 Q7.5 2.7 0 -10.5 Q-7.5 2.7 0 10.5Z"
+              fill="rgba(16,50,20,0.5)" stroke="rgba(26,74,32,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="10.5" x2="0" y2="-10.5" stroke="rgba(12,40,16,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(522.3,107.4) rotate(77.5)">
+        <path d="M0 9.8 Q6.8 2.6 0 -9.8 Q-6.8 2.6 0 9.8Z"
+              fill="rgba(16,50,20,0.47)" stroke="rgba(26,74,32,0.17)" stroke-width="0.45"/>
+        <line x1="0" y1="9.8" x2="0" y2="-9.8" stroke="rgba(12,40,16,0.14)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(478.4,108.0) rotate(51.3)">
+        <path d="M0 8.5 Q5.4 2.2 0 -8.5 Q-5.4 2.2 0 8.5Z"
+              fill="rgba(16,50,20,0.46)" stroke="rgba(26,74,32,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="8.5" x2="0" y2="-8.5" stroke="rgba(12,40,16,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(498.2,108.4) rotate(47.4)">
+        <path d="M0 12.0 Q8.9 3.1 0 -12.0 Q-8.9 3.1 0 12.0Z"
+              fill="rgba(16,50,20,0.42)" stroke="rgba(26,74,32,0.19)" stroke-width="0.45"/>
+        <line x1="0" y1="12.0" x2="0" y2="-12.0" stroke="rgba(12,40,16,0.16)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(14.1,108.8) rotate(-82.9)">
+        <path d="M0 14.0 Q11.4 3.6 0 -14.0 Q-11.4 3.6 0 14.0Z"
+              fill="rgba(16,50,20,0.44)" stroke="rgba(26,74,32,0.16)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(12,40,16,0.14)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(12.7,109.7) rotate(-90.6)">
+        <path d="M0 11.5 Q7.9 3.0 0 -11.5 Q-7.9 3.0 0 11.5Z"
+              fill="rgba(16,50,20,0.51)" stroke="rgba(26,74,32,0.14)" stroke-width="0.45"/>
+        <line x1="0" y1="11.5" x2="0" y2="-11.5" stroke="rgba(12,40,16,0.12)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(537.7,110.1) rotate(67.0)">
+        <path d="M0 9.1 Q7.3 2.4 0 -9.1 Q-7.3 2.4 0 9.1Z"
+              fill="rgba(16,50,20,0.44)" stroke="rgba(26,74,32,0.15)" stroke-width="0.45"/>
+        <line x1="0" y1="9.1" x2="0" y2="-9.1" stroke="rgba(12,40,16,0.13)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(8.4,110.7) rotate(-71.0)">
+        <path d="M0 12.9 Q8.8 3.4 0 -12.9 Q-8.8 3.4 0 12.9Z"
+              fill="rgba(16,50,20,0.56)" stroke="rgba(26,74,32,0.17)" stroke-width="0.45"/>
+        <line x1="0" y1="12.9" x2="0" y2="-12.9" stroke="rgba(12,40,16,0.14)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(65.8,111.1) rotate(-115.5)">
+        <path d="M0 10.5 Q7.4 2.7 0 -10.5 Q-7.4 2.7 0 10.5Z"
+              fill="rgba(16,50,20,0.42)" stroke="rgba(26,74,32,0.18)" stroke-width="0.45"/>
+        <line x1="0" y1="10.5" x2="0" y2="-10.5" stroke="rgba(12,40,16,0.15)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(38.0,112.0) rotate(-35.3)">
+        <path d="M0 11.5 Q10.4 3.0 0 -11.5 Q-10.4 3.0 0 11.5Z"
+              fill="rgba(16,50,20,0.49)" stroke="rgba(26,74,32,0.15)" stroke-width="0.45"/>
+        <line x1="0" y1="11.5" x2="0" y2="-11.5" stroke="rgba(12,40,16,0.13)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(508.2,112.3) rotate(87.3)">
+        <path d="M0 10.0 Q6.9 2.6 0 -10.0 Q-6.9 2.6 0 10.0Z"
+              fill="rgba(16,50,20,0.5)" stroke="rgba(26,74,32,0.16)" stroke-width="0.45"/>
+        <line x1="0" y1="10.0" x2="0" y2="-10.0" stroke="rgba(12,40,16,0.14)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(514.4,112.4) rotate(56.1)">
+        <path d="M0 10.0 Q7.0 2.6 0 -10.0 Q-7.0 2.6 0 10.0Z"
+              fill="rgba(16,50,20,0.42)" stroke="rgba(26,74,32,0.19)" stroke-width="0.45"/>
+        <line x1="0" y1="10.0" x2="0" y2="-10.0" stroke="rgba(12,40,16,0.16)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(492.0,112.6) rotate(12.6)">
+        <path d="M0 8.6 Q7.7 2.2 0 -8.6 Q-7.7 2.2 0 8.6Z"
+              fill="rgba(16,50,20,0.52)" stroke="rgba(26,74,32,0.19)" stroke-width="0.45"/>
+        <line x1="0" y1="8.6" x2="0" y2="-8.6" stroke="rgba(12,40,16,0.16)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(32.1,113.8) rotate(3.4)">
+        <path d="M0 8.5 Q6.2 2.2 0 -8.5 Q-6.2 2.2 0 8.5Z"
+              fill="rgba(16,50,20,0.43)" stroke="rgba(26,74,32,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="8.5" x2="0" y2="-8.5" stroke="rgba(12,40,16,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(510.0,113.9) rotate(26.2)">
+        <path d="M0 8.9 Q8.4 2.3 0 -8.9 Q-8.4 2.3 0 8.9Z"
+              fill="rgba(16,50,20,0.51)" stroke="rgba(26,74,32,0.17)" stroke-width="0.45"/>
+        <line x1="0" y1="8.9" x2="0" y2="-8.9" stroke="rgba(12,40,16,0.14)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(515.0,114.0) rotate(6.9)">
+        <path d="M0 10.7 Q9.7 2.8 0 -10.7 Q-9.7 2.8 0 10.7Z"
+              fill="rgba(16,50,20,0.52)" stroke="rgba(26,74,32,0.16)" stroke-width="0.45"/>
+        <line x1="0" y1="10.7" x2="0" y2="-10.7" stroke="rgba(12,40,16,0.14)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(56.3,115.1) rotate(-63.4)">
+        <path d="M0 6.2 Q5.3 1.6 0 -6.2 Q-5.3 1.6 0 6.2Z"
+              fill="rgba(16,50,20,0.53)" stroke="rgba(26,74,32,0.15)" stroke-width="0.45"/>
+        <line x1="0" y1="6.2" x2="0" y2="-6.2" stroke="rgba(12,40,16,0.13)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(30.6,115.1) rotate(-58.0)">
+        <path d="M0 10.7 Q10.9 2.8 0 -10.7 Q-10.9 2.8 0 10.7Z"
+              fill="rgba(16,50,20,0.49)" stroke="rgba(26,74,32,0.17)" stroke-width="0.45"/>
+        <line x1="0" y1="10.7" x2="0" y2="-10.7" stroke="rgba(12,40,16,0.14)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(73.5,115.3) rotate(-46.9)">
+        <path d="M0 9.3 Q5.9 2.4 0 -9.3 Q-5.9 2.4 0 9.3Z"
+              fill="rgba(16,50,20,0.56)" stroke="rgba(26,74,32,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="9.3" x2="0" y2="-9.3" stroke="rgba(12,40,16,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(512.7,116.0) rotate(48.0)">
+        <path d="M0 12.6 Q9.6 3.3 0 -12.6 Q-9.6 3.3 0 12.6Z"
+              fill="rgba(16,50,20,0.47)" stroke="rgba(26,74,32,0.16)" stroke-width="0.45"/>
+        <line x1="0" y1="12.6" x2="0" y2="-12.6" stroke="rgba(12,40,16,0.14)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(21.6,116.6) rotate(-53.2)">
+        <path d="M0 13.6 Q11.2 3.5 0 -13.6 Q-11.2 3.5 0 13.6Z"
+              fill="rgba(16,50,20,0.5)" stroke="rgba(26,74,32,0.18)" stroke-width="0.45"/>
+        <line x1="0" y1="13.6" x2="0" y2="-13.6" stroke="rgba(12,40,16,0.15)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(497.5,116.7) rotate(44.1)">
+        <path d="M0 10.0 Q8.7 2.6 0 -10.0 Q-8.7 2.6 0 10.0Z"
+              fill="rgba(16,50,20,0.46)" stroke="rgba(26,74,32,0.16)" stroke-width="0.45"/>
+        <line x1="0" y1="10.0" x2="0" y2="-10.0" stroke="rgba(12,40,16,0.14)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(47.2,116.8) rotate(-32.4)">
+        <path d="M0 11.7 Q7.4 3.0 0 -11.7 Q-7.4 3.0 0 11.7Z"
+              fill="rgba(16,50,20,0.53)" stroke="rgba(26,74,32,0.17)" stroke-width="0.45"/>
+        <line x1="0" y1="11.7" x2="0" y2="-11.7" stroke="rgba(12,40,16,0.14)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(518.9,117.0) rotate(33.4)">
+        <path d="M0 10.7 Q8.4 2.8 0 -10.7 Q-8.4 2.8 0 10.7Z"
+              fill="rgba(16,50,20,0.51)" stroke="rgba(26,74,32,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="10.7" x2="0" y2="-10.7" stroke="rgba(12,40,16,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(105.6,117.0) rotate(-51.5)">
+        <path d="M0 7.7 Q6.3 2.0 0 -7.7 Q-6.3 2.0 0 7.7Z"
+              fill="rgba(16,50,20,0.44)" stroke="rgba(26,74,32,0.18)" stroke-width="0.45"/>
+        <line x1="0" y1="7.7" x2="0" y2="-7.7" stroke="rgba(12,40,16,0.15)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(109.2,117.1) rotate(22.9)">
+        <path d="M0 7.6 Q7.6 2.0 0 -7.6 Q-7.6 2.0 0 7.6Z"
+              fill="rgba(16,50,20,0.49)" stroke="rgba(26,74,32,0.18)" stroke-width="0.45"/>
+        <line x1="0" y1="7.6" x2="0" y2="-7.6" stroke="rgba(12,40,16,0.15)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(89.8,118.0) rotate(10.6)">
+        <path d="M0 6.3 Q5.4 1.7 0 -6.3 Q-5.4 1.7 0 6.3Z"
+              fill="rgba(16,50,20,0.47)" stroke="rgba(26,74,32,0.16)" stroke-width="0.45"/>
+        <line x1="0" y1="6.3" x2="0" y2="-6.3" stroke="rgba(12,40,16,0.14)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(434.9,119.2) rotate(13.5)">
+        <path d="M0 6.7 Q6.3 1.7 0 -6.7 Q-6.3 1.7 0 6.7Z"
+              fill="rgba(16,50,20,0.5)" stroke="rgba(26,74,32,0.18)" stroke-width="0.45"/>
+        <line x1="0" y1="6.7" x2="0" y2="-6.7" stroke="rgba(12,40,16,0.15)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(32.0,119.3) rotate(-34.3)">
+        <path d="M0 13.0 Q12.1 3.4 0 -13.0 Q-12.1 3.4 0 13.0Z"
+              fill="rgba(16,50,20,0.56)" stroke="rgba(26,74,32,0.14)" stroke-width="0.45"/>
+        <line x1="0" y1="13.0" x2="0" y2="-13.0" stroke="rgba(12,40,16,0.12)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(503.4,119.5) rotate(28.1)">
+        <path d="M0 9.8 Q8.8 2.5 0 -9.8 Q-8.8 2.5 0 9.8Z"
+              fill="rgba(16,50,20,0.48)" stroke="rgba(26,74,32,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="9.8" x2="0" y2="-9.8" stroke="rgba(12,40,16,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(31.3,120.7) rotate(-26.7)">
+        <path d="M0 12.3 Q11.1 3.2 0 -12.3 Q-11.1 3.2 0 12.3Z"
+              fill="rgba(16,50,20,0.53)" stroke="rgba(26,74,32,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="12.3" x2="0" y2="-12.3" stroke="rgba(12,40,16,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(533.9,120.7) rotate(60.4)">
+        <path d="M0 12.7 Q8.6 3.3 0 -12.7 Q-8.6 3.3 0 12.7Z"
+              fill="rgba(16,50,20,0.49)" stroke="rgba(26,74,32,0.14)" stroke-width="0.45"/>
+        <line x1="0" y1="12.7" x2="0" y2="-12.7" stroke="rgba(12,40,16,0.12)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(88.0,121.0) rotate(-7.3)">
+        <path d="M0 5.9 Q5.0 1.5 0 -5.9 Q-5.0 1.5 0 5.9Z"
+              fill="rgba(16,50,20,0.47)" stroke="rgba(26,74,32,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="5.9" x2="0" y2="-5.9" stroke="rgba(12,40,16,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(462.9,121.4) rotate(53.0)">
+        <path d="M0 12.2 Q10.7 3.2 0 -12.2 Q-10.7 3.2 0 12.2Z"
+              fill="rgba(16,50,20,0.56)" stroke="rgba(26,74,32,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="12.2" x2="0" y2="-12.2" stroke="rgba(12,40,16,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(6.8,121.5) rotate(-47.9)">
+        <path d="M0 12.6 Q10.7 3.3 0 -12.6 Q-10.7 3.3 0 12.6Z"
+              fill="rgba(16,50,20,0.48)" stroke="rgba(26,74,32,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="12.6" x2="0" y2="-12.6" stroke="rgba(12,40,16,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(-0.7,122.0) rotate(-28.2)">
+        <path d="M0 12.9 Q10.2 3.3 0 -12.9 Q-10.2 3.3 0 12.9Z"
+              fill="rgba(16,50,20,0.45)" stroke="rgba(26,74,32,0.14)" stroke-width="0.45"/>
+        <line x1="0" y1="12.9" x2="0" y2="-12.9" stroke="rgba(12,40,16,0.12)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(461.8,122.2) rotate(-20.0)">
+        <path d="M0 9.7 Q6.6 2.5 0 -9.7 Q-6.6 2.5 0 9.7Z"
+              fill="rgba(24,70,30,0.47)" stroke="rgba(38,102,46,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="9.7" x2="0" y2="-9.7" stroke="rgba(18,56,24,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(507.8,122.6) rotate(87.7)">
+        <path d="M0 12.4 Q8.7 3.2 0 -12.4 Q-8.7 3.2 0 12.4Z"
+              fill="rgba(24,70,30,0.48)" stroke="rgba(38,102,46,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="12.4" x2="0" y2="-12.4" stroke="rgba(18,56,24,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(22.0,122.6) rotate(-87.3)">
+        <path d="M0 14.0 Q12.7 3.6 0 -14.0 Q-12.7 3.6 0 14.0Z"
+              fill="rgba(24,70,30,0.57)" stroke="rgba(38,102,46,0.19)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(18,56,24,0.16)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(47.7,123.2) rotate(-26.2)">
+        <path d="M0 11.8 Q7.7 3.1 0 -11.8 Q-7.7 3.1 0 11.8Z"
+              fill="rgba(24,70,30,0.5)" stroke="rgba(38,102,46,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="11.8" x2="0" y2="-11.8" stroke="rgba(18,56,24,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(482.2,123.3) rotate(54.7)">
+        <path d="M0 10.2 Q8.4 2.6 0 -10.2 Q-8.4 2.6 0 10.2Z"
+              fill="rgba(24,70,30,0.55)" stroke="rgba(38,102,46,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="10.2" x2="0" y2="-10.2" stroke="rgba(18,56,24,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(462.7,123.4) rotate(20.2)">
+        <path d="M0 10.6 Q9.6 2.8 0 -10.6 Q-9.6 2.8 0 10.6Z"
+              fill="rgba(24,70,30,0.5)" stroke="rgba(38,102,46,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="10.6" x2="0" y2="-10.6" stroke="rgba(18,56,24,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(444.7,123.6) rotate(-5.1)">
+        <path d="M0 9.3 Q6.1 2.4 0 -9.3 Q-6.1 2.4 0 9.3Z"
+              fill="rgba(24,70,30,0.56)" stroke="rgba(38,102,46,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="9.3" x2="0" y2="-9.3" stroke="rgba(18,56,24,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(89.4,123.9) rotate(-16.7)">
+        <path d="M0 5.7 Q3.6 1.5 0 -5.7 Q-3.6 1.5 0 5.7Z"
+              fill="rgba(24,70,30,0.57)" stroke="rgba(38,102,46,0.19)" stroke-width="0.45"/>
+        <line x1="0" y1="5.7" x2="0" y2="-5.7" stroke="rgba(18,56,24,0.16)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(53.7,123.9) rotate(-25.9)">
+        <path d="M0 10.5 Q9.2 2.7 0 -10.5 Q-9.2 2.7 0 10.5Z"
+              fill="rgba(24,70,30,0.5)" stroke="rgba(38,102,46,0.25)" stroke-width="0.45"/>
+        <line x1="0" y1="10.5" x2="0" y2="-10.5" stroke="rgba(18,56,24,0.21)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(144.4,123.9) rotate(-25.6)">
+        <path d="M0 6.6 Q6.2 1.7 0 -6.6 Q-6.2 1.7 0 6.6Z"
+              fill="rgba(24,70,30,0.51)" stroke="rgba(38,102,46,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="6.6" x2="0" y2="-6.6" stroke="rgba(18,56,24,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(152.4,124.6) rotate(-21.1)">
+        <path d="M0 6.0 Q3.9 1.6 0 -6.0 Q-3.9 1.6 0 6.0Z"
+              fill="rgba(24,70,30,0.48)" stroke="rgba(38,102,46,0.25)" stroke-width="0.45"/>
+        <line x1="0" y1="6.0" x2="0" y2="-6.0" stroke="rgba(18,56,24,0.21)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(508.9,124.7) rotate(6.7)">
+        <path d="M0 13.0 Q9.0 3.4 0 -13.0 Q-9.0 3.4 0 13.0Z"
+              fill="rgba(24,70,30,0.48)" stroke="rgba(38,102,46,0.19)" stroke-width="0.45"/>
+        <line x1="0" y1="13.0" x2="0" y2="-13.0" stroke="rgba(18,56,24,0.16)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(432.6,124.9) rotate(108.3)">
+        <path d="M0 5.6 Q3.8 1.5 0 -5.6 Q-3.8 1.5 0 5.6Z"
+              fill="rgba(24,70,30,0.47)" stroke="rgba(38,102,46,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="5.6" x2="0" y2="-5.6" stroke="rgba(18,56,24,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(462.4,125.0) rotate(63.4)">
+        <path d="M0 9.3 Q6.8 2.4 0 -9.3 Q-6.8 2.4 0 9.3Z"
+              fill="rgba(24,70,30,0.55)" stroke="rgba(38,102,46,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="9.3" x2="0" y2="-9.3" stroke="rgba(18,56,24,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(536.6,125.1) rotate(34.0)">
+        <path d="M0 14.0 Q11.0 3.6 0 -14.0 Q-11.0 3.6 0 14.0Z"
+              fill="rgba(24,70,30,0.56)" stroke="rgba(38,102,46,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(18,56,24,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(58.1,125.2) rotate(-16.7)">
+        <path d="M0 9.9 Q8.6 2.6 0 -9.9 Q-8.6 2.6 0 9.9Z"
+              fill="rgba(24,70,30,0.54)" stroke="rgba(38,102,46,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="9.9" x2="0" y2="-9.9" stroke="rgba(18,56,24,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(486.5,125.5) rotate(12.4)">
+        <path d="M0 10.9 Q7.4 2.8 0 -10.9 Q-7.4 2.8 0 10.9Z"
+              fill="rgba(24,70,30,0.58)" stroke="rgba(38,102,46,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="10.9" x2="0" y2="-10.9" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(100.6,125.8) rotate(30.7)">
+        <path d="M0 8.2 Q5.1 2.1 0 -8.2 Q-5.1 2.1 0 8.2Z"
+              fill="rgba(24,70,30,0.52)" stroke="rgba(38,102,46,0.18)" stroke-width="0.45"/>
+        <line x1="0" y1="8.2" x2="0" y2="-8.2" stroke="rgba(18,56,24,0.15)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(543.7,125.9) rotate(102.5)">
+        <path d="M0 11.2 Q8.7 2.9 0 -11.2 Q-8.7 2.9 0 11.2Z"
+              fill="rgba(24,70,30,0.51)" stroke="rgba(38,102,46,0.26)" stroke-width="0.45"/>
+        <line x1="0" y1="11.2" x2="0" y2="-11.2" stroke="rgba(18,56,24,0.22)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(479.9,126.0) rotate(-19.8)">
+        <path d="M0 9.4 Q8.2 2.4 0 -9.4 Q-8.2 2.4 0 9.4Z"
+              fill="rgba(24,70,30,0.52)" stroke="rgba(38,102,46,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="9.4" x2="0" y2="-9.4" stroke="rgba(18,56,24,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(22.9,126.4) rotate(-51.3)">
+        <path d="M0 11.8 Q10.0 3.1 0 -11.8 Q-10.0 3.1 0 11.8Z"
+              fill="rgba(24,70,30,0.52)" stroke="rgba(38,102,46,0.18)" stroke-width="0.45"/>
+        <line x1="0" y1="11.8" x2="0" y2="-11.8" stroke="rgba(18,56,24,0.15)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(19.6,126.4) rotate(-46.1)">
+        <path d="M0 10.6 Q9.4 2.8 0 -10.6 Q-9.4 2.8 0 10.6Z"
+              fill="rgba(24,70,30,0.57)" stroke="rgba(38,102,46,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="10.6" x2="0" y2="-10.6" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(89.1,126.4) rotate(25.8)">
+        <path d="M0 10.5 Q8.5 2.7 0 -10.5 Q-8.5 2.7 0 10.5Z"
+              fill="rgba(24,70,30,0.52)" stroke="rgba(38,102,46,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="10.5" x2="0" y2="-10.5" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(122.5,126.9) rotate(-1.5)">
+        <path d="M0 9.1 Q6.2 2.4 0 -9.1 Q-6.2 2.4 0 9.1Z"
+              fill="rgba(24,70,30,0.48)" stroke="rgba(38,102,46,0.25)" stroke-width="0.45"/>
+        <line x1="0" y1="9.1" x2="0" y2="-9.1" stroke="rgba(18,56,24,0.21)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(450.2,127.1) rotate(28.3)">
+        <path d="M0 9.3 Q5.9 2.4 0 -9.3 Q-5.9 2.4 0 9.3Z"
+              fill="rgba(24,70,30,0.5)" stroke="rgba(38,102,46,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="9.3" x2="0" y2="-9.3" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(8.5,127.3) rotate(-67.0)">
+        <path d="M0 10.6 Q7.1 2.8 0 -10.6 Q-7.1 2.8 0 10.6Z"
+              fill="rgba(24,70,30,0.53)" stroke="rgba(38,102,46,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="10.6" x2="0" y2="-10.6" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(15.3,127.5) rotate(-37.0)">
+        <path d="M0 13.0 Q8.3 3.4 0 -13.0 Q-8.3 3.4 0 13.0Z"
+              fill="rgba(24,70,30,0.55)" stroke="rgba(38,102,46,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="13.0" x2="0" y2="-13.0" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(107.5,127.6) rotate(-10.0)">
+        <path d="M0 9.9 Q9.6 2.6 0 -9.9 Q-9.6 2.6 0 9.9Z"
+              fill="rgba(24,70,30,0.49)" stroke="rgba(38,102,46,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="9.9" x2="0" y2="-9.9" stroke="rgba(18,56,24,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(419.4,128.0) rotate(-8.4)">
+        <path d="M0 4.7 Q3.6 1.2 0 -4.7 Q-3.6 1.2 0 4.7Z"
+              fill="rgba(24,70,30,0.49)" stroke="rgba(38,102,46,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="4.7" x2="0" y2="-4.7" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(37.0,128.2) rotate(-77.3)">
+        <path d="M0 12.1 Q12.1 3.1 0 -12.1 Q-12.1 3.1 0 12.1Z"
+              fill="rgba(24,70,30,0.55)" stroke="rgba(38,102,46,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="12.1" x2="0" y2="-12.1" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(24.0,128.4) rotate(-51.2)">
+        <path d="M0 12.5 Q10.6 3.2 0 -12.5 Q-10.6 3.2 0 12.5Z"
+              fill="rgba(24,70,30,0.55)" stroke="rgba(38,102,46,0.18)" stroke-width="0.45"/>
+        <line x1="0" y1="12.5" x2="0" y2="-12.5" stroke="rgba(18,56,24,0.15)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(454.9,129.1) rotate(56.6)">
+        <path d="M0 10.0 Q9.9 2.6 0 -10.0 Q-9.9 2.6 0 10.0Z"
+              fill="rgba(24,70,30,0.49)" stroke="rgba(38,102,46,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="10.0" x2="0" y2="-10.0" stroke="rgba(18,56,24,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(33.0,129.3) rotate(-41.8)">
+        <path d="M0 12.8 Q11.4 3.3 0 -12.8 Q-11.4 3.3 0 12.8Z"
+              fill="rgba(24,70,30,0.48)" stroke="rgba(38,102,46,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="12.8" x2="0" y2="-12.8" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(469.1,129.4) rotate(2.3)">
+        <path d="M0 8.9 Q9.0 2.3 0 -8.9 Q-9.0 2.3 0 8.9Z"
+              fill="rgba(24,70,30,0.57)" stroke="rgba(38,102,46,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="8.9" x2="0" y2="-8.9" stroke="rgba(18,56,24,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(520.4,129.4) rotate(83.5)">
+        <path d="M0 14.0 Q12.3 3.6 0 -14.0 Q-12.3 3.6 0 14.0Z"
+              fill="rgba(24,70,30,0.5)" stroke="rgba(38,102,46,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(482.7,130.0) rotate(52.1)">
+        <path d="M0 12.5 Q8.6 3.3 0 -12.5 Q-8.6 3.3 0 12.5Z"
+              fill="rgba(24,70,30,0.57)" stroke="rgba(38,102,46,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="12.5" x2="0" y2="-12.5" stroke="rgba(18,56,24,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(449.5,130.2) rotate(31.1)">
+        <path d="M0 8.5 Q6.9 2.2 0 -8.5 Q-6.9 2.2 0 8.5Z"
+              fill="rgba(24,70,30,0.5)" stroke="rgba(38,102,46,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="8.5" x2="0" y2="-8.5" stroke="rgba(18,56,24,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(44.8,130.2) rotate(-50.4)">
+        <path d="M0 11.8 Q11.3 3.1 0 -11.8 Q-11.3 3.1 0 11.8Z"
+              fill="rgba(24,70,30,0.55)" stroke="rgba(38,102,46,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="11.8" x2="0" y2="-11.8" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(96.5,130.7) rotate(-5.3)">
+        <path d="M0 9.7 Q8.5 2.5 0 -9.7 Q-8.5 2.5 0 9.7Z"
+              fill="rgba(24,70,30,0.55)" stroke="rgba(38,102,46,0.25)" stroke-width="0.45"/>
+        <line x1="0" y1="9.7" x2="0" y2="-9.7" stroke="rgba(18,56,24,0.21)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(413.8,130.8) rotate(41.9)">
+        <path d="M0 8.3 Q5.8 2.2 0 -8.3 Q-5.8 2.2 0 8.3Z"
+              fill="rgba(24,70,30,0.46)" stroke="rgba(38,102,46,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="8.3" x2="0" y2="-8.3" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(388.7,130.8) rotate(12.0)">
+        <path d="M0 8.1 Q8.2 2.1 0 -8.1 Q-8.2 2.1 0 8.1Z"
+              fill="rgba(24,70,30,0.56)" stroke="rgba(38,102,46,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="8.1" x2="0" y2="-8.1" stroke="rgba(18,56,24,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(93.5,131.0) rotate(-37.6)">
+        <path d="M0 9.4 Q5.9 2.4 0 -9.4 Q-5.9 2.4 0 9.4Z"
+              fill="rgba(24,70,30,0.57)" stroke="rgba(38,102,46,0.19)" stroke-width="0.45"/>
+        <line x1="0" y1="9.4" x2="0" y2="-9.4" stroke="rgba(18,56,24,0.16)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(497.3,131.3) rotate(38.1)">
+        <path d="M0 13.5 Q13.3 3.5 0 -13.5 Q-13.3 3.5 0 13.5Z"
+              fill="rgba(24,70,30,0.55)" stroke="rgba(38,102,46,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="13.5" x2="0" y2="-13.5" stroke="rgba(18,56,24,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(103.7,131.7) rotate(-38.2)">
+        <path d="M0 10.7 Q9.5 2.8 0 -10.7 Q-9.5 2.8 0 10.7Z"
+              fill="rgba(24,70,30,0.47)" stroke="rgba(38,102,46,0.18)" stroke-width="0.45"/>
+        <line x1="0" y1="10.7" x2="0" y2="-10.7" stroke="rgba(18,56,24,0.15)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(163.0,131.8) rotate(14.0)">
+        <path d="M0 7.3 Q5.4 1.9 0 -7.3 Q-5.4 1.9 0 7.3Z"
+              fill="rgba(24,70,30,0.57)" stroke="rgba(38,102,46,0.19)" stroke-width="0.45"/>
+        <line x1="0" y1="7.3" x2="0" y2="-7.3" stroke="rgba(18,56,24,0.16)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(506.6,132.2) rotate(56.0)">
+        <path d="M0 11.7 Q7.8 3.1 0 -11.7 Q-7.8 3.1 0 11.7Z"
+              fill="rgba(24,70,30,0.53)" stroke="rgba(38,102,46,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="11.7" x2="0" y2="-11.7" stroke="rgba(18,56,24,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(100.5,132.6) rotate(-50.8)">
+        <path d="M0 10.9 Q8.5 2.8 0 -10.9 Q-8.5 2.8 0 10.9Z"
+              fill="rgba(24,70,30,0.55)" stroke="rgba(38,102,46,0.18)" stroke-width="0.45"/>
+        <line x1="0" y1="10.9" x2="0" y2="-10.9" stroke="rgba(18,56,24,0.15)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(479.1,132.7) rotate(43.2)">
+        <path d="M0 13.3 Q12.5 3.4 0 -13.3 Q-12.5 3.4 0 13.3Z"
+              fill="rgba(24,70,30,0.55)" stroke="rgba(38,102,46,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="13.3" x2="0" y2="-13.3" stroke="rgba(18,56,24,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(41.8,132.7) rotate(-78.1)">
+        <path d="M0 13.4 Q12.0 3.5 0 -13.4 Q-12.0 3.5 0 13.4Z"
+              fill="rgba(24,70,30,0.56)" stroke="rgba(38,102,46,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="13.4" x2="0" y2="-13.4" stroke="rgba(18,56,24,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(422.4,132.9) rotate(11.2)">
+        <path d="M0 11.6 Q11.1 3.0 0 -11.6 Q-11.1 3.0 0 11.6Z"
+              fill="rgba(24,70,30,0.57)" stroke="rgba(38,102,46,0.18)" stroke-width="0.45"/>
+        <line x1="0" y1="11.6" x2="0" y2="-11.6" stroke="rgba(18,56,24,0.15)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(524.6,133.2) rotate(18.7)">
+        <path d="M0 12.7 Q10.1 3.3 0 -12.7 Q-10.1 3.3 0 12.7Z"
+              fill="rgba(24,70,30,0.47)" stroke="rgba(38,102,46,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="12.7" x2="0" y2="-12.7" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(473.5,133.2) rotate(26.3)">
+        <path d="M0 9.4 Q8.4 2.4 0 -9.4 Q-8.4 2.4 0 9.4Z"
+              fill="rgba(24,70,30,0.47)" stroke="rgba(38,102,46,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="9.4" x2="0" y2="-9.4" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(526.1,133.4) rotate(36.9)">
+        <path d="M0 12.8 Q8.9 3.3 0 -12.8 Q-8.9 3.3 0 12.8Z"
+              fill="rgba(24,70,30,0.5)" stroke="rgba(38,102,46,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="12.8" x2="0" y2="-12.8" stroke="rgba(18,56,24,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(469.5,133.6) rotate(62.7)">
+        <path d="M0 9.6 Q8.0 2.5 0 -9.6 Q-8.0 2.5 0 9.6Z"
+              fill="rgba(24,70,30,0.52)" stroke="rgba(38,102,46,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="9.6" x2="0" y2="-9.6" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(355.2,133.6) rotate(22.0)">
+        <path d="M0 5.6 Q5.4 1.5 0 -5.6 Q-5.4 1.5 0 5.6Z"
+              fill="rgba(24,70,30,0.5)" stroke="rgba(38,102,46,0.25)" stroke-width="0.45"/>
+        <line x1="0" y1="5.6" x2="0" y2="-5.6" stroke="rgba(18,56,24,0.21)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(32.5,133.9) rotate(-45.5)">
+        <path d="M0 13.1 Q10.3 3.4 0 -13.1 Q-10.3 3.4 0 13.1Z"
+              fill="rgba(24,70,30,0.48)" stroke="rgba(38,102,46,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="13.1" x2="0" y2="-13.1" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(361.9,134.1) rotate(-40.2)">
+        <path d="M0 4.7 Q3.2 1.2 0 -4.7 Q-3.2 1.2 0 4.7Z"
+              fill="rgba(24,70,30,0.49)" stroke="rgba(38,102,46,0.25)" stroke-width="0.45"/>
+        <line x1="0" y1="4.7" x2="0" y2="-4.7" stroke="rgba(18,56,24,0.21)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(29.8,134.1) rotate(-37.7)">
+        <path d="M0 14.0 Q13.9 3.6 0 -14.0 Q-13.9 3.6 0 14.0Z"
+              fill="rgba(24,70,30,0.46)" stroke="rgba(38,102,46,0.25)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(18,56,24,0.21)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(130.5,134.3) rotate(-36.9)">
+        <path d="M0 10.7 Q9.8 2.8 0 -10.7 Q-9.8 2.8 0 10.7Z"
+              fill="rgba(24,70,30,0.47)" stroke="rgba(38,102,46,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="10.7" x2="0" y2="-10.7" stroke="rgba(18,56,24,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(512.0,134.4) rotate(63.7)">
+        <path d="M0 14.0 Q12.6 3.6 0 -14.0 Q-12.6 3.6 0 14.0Z"
+              fill="rgba(24,70,30,0.5)" stroke="rgba(38,102,46,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(449.9,134.9) rotate(31.8)">
+        <path d="M0 12.1 Q9.8 3.1 0 -12.1 Q-9.8 3.1 0 12.1Z"
+              fill="rgba(24,70,30,0.57)" stroke="rgba(38,102,46,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="12.1" x2="0" y2="-12.1" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(485.5,134.9) rotate(38.6)">
+        <path d="M0 11.0 Q8.1 2.9 0 -11.0 Q-8.1 2.9 0 11.0Z"
+              fill="rgba(24,70,30,0.5)" stroke="rgba(38,102,46,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="11.0" x2="0" y2="-11.0" stroke="rgba(18,56,24,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(149.0,134.9) rotate(-27.5)">
+        <path d="M0 8.4 Q7.9 2.2 0 -8.4 Q-7.9 2.2 0 8.4Z"
+              fill="rgba(24,70,30,0.53)" stroke="rgba(38,102,46,0.19)" stroke-width="0.45"/>
+        <line x1="0" y1="8.4" x2="0" y2="-8.4" stroke="rgba(18,56,24,0.16)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(444.5,135.3) rotate(10.7)">
+        <path d="M0 10.6 Q10.4 2.8 0 -10.6 Q-10.4 2.8 0 10.6Z"
+              fill="rgba(24,70,30,0.48)" stroke="rgba(38,102,46,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="10.6" x2="0" y2="-10.6" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(504.8,135.7) rotate(46.6)">
+        <path d="M0 13.2 Q11.6 3.4 0 -13.2 Q-11.6 3.4 0 13.2Z"
+              fill="rgba(24,70,30,0.55)" stroke="rgba(38,102,46,0.19)" stroke-width="0.45"/>
+        <line x1="0" y1="13.2" x2="0" y2="-13.2" stroke="rgba(18,56,24,0.16)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(13.1,136.0) rotate(-68.4)">
+        <path d="M0 14.0 Q13.8 3.6 0 -14.0 Q-13.8 3.6 0 14.0Z"
+              fill="rgba(24,70,30,0.53)" stroke="rgba(38,102,46,0.19)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(18,56,24,0.16)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(6.7,136.8) rotate(-89.0)">
+        <path d="M0 11.7 Q9.6 3.0 0 -11.7 Q-9.6 3.0 0 11.7Z"
+              fill="rgba(24,70,30,0.56)" stroke="rgba(38,102,46,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="11.7" x2="0" y2="-11.7" stroke="rgba(18,56,24,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(498.4,137.4) rotate(40.6)">
+        <path d="M0 14.0 Q9.8 3.6 0 -14.0 Q-9.8 3.6 0 14.0Z"
+              fill="rgba(24,70,30,0.54)" stroke="rgba(38,102,46,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(89.1,137.6) rotate(-14.9)">
+        <path d="M0 9.7 Q8.6 2.5 0 -9.7 Q-8.6 2.5 0 9.7Z"
+              fill="rgba(24,70,30,0.51)" stroke="rgba(38,102,46,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="9.7" x2="0" y2="-9.7" stroke="rgba(18,56,24,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(93.3,137.9) rotate(-57.4)">
+        <path d="M0 13.6 Q12.1 3.5 0 -13.6 Q-12.1 3.5 0 13.6Z"
+              fill="rgba(24,70,30,0.54)" stroke="rgba(38,102,46,0.26)" stroke-width="0.45"/>
+        <line x1="0" y1="13.6" x2="0" y2="-13.6" stroke="rgba(18,56,24,0.22)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(116.1,138.0) rotate(-17.8)">
+        <path d="M0 8.3 Q5.2 2.2 0 -8.3 Q-5.2 2.2 0 8.3Z"
+              fill="rgba(24,70,30,0.54)" stroke="rgba(38,102,46,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="8.3" x2="0" y2="-8.3" stroke="rgba(18,56,24,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(159.7,138.2) rotate(-34.3)">
+        <path d="M0 6.9 Q4.8 1.8 0 -6.9 Q-4.8 1.8 0 6.9Z"
+              fill="rgba(24,70,30,0.56)" stroke="rgba(38,102,46,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="6.9" x2="0" y2="-6.9" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(166.0,138.4) rotate(34.0)">
+        <path d="M0 7.1 Q4.5 1.9 0 -7.1 Q-4.5 1.9 0 7.1Z"
+              fill="rgba(24,70,30,0.49)" stroke="rgba(38,102,46,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="7.1" x2="0" y2="-7.1" stroke="rgba(18,56,24,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(17.6,138.5) rotate(-101.3)">
+        <path d="M0 13.5 Q9.6 3.5 0 -13.5 Q-9.6 3.5 0 13.5Z"
+              fill="rgba(24,70,30,0.57)" stroke="rgba(38,102,46,0.19)" stroke-width="0.45"/>
+        <line x1="0" y1="13.5" x2="0" y2="-13.5" stroke="rgba(18,56,24,0.16)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(151.9,138.7) rotate(-7.2)">
+        <path d="M0 9.5 Q7.7 2.5 0 -9.5 Q-7.7 2.5 0 9.5Z"
+              fill="rgba(24,70,30,0.52)" stroke="rgba(38,102,46,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="9.5" x2="0" y2="-9.5" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(49.9,138.8) rotate(-35.8)">
+        <path d="M0 14.0 Q9.7 3.6 0 -14.0 Q-9.7 3.6 0 14.0Z"
+              fill="rgba(24,70,30,0.5)" stroke="rgba(38,102,46,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(497.4,138.8) rotate(46.1)">
+        <path d="M0 11.3 Q8.5 2.9 0 -11.3 Q-8.5 2.9 0 11.3Z"
+              fill="rgba(24,70,30,0.54)" stroke="rgba(38,102,46,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="11.3" x2="0" y2="-11.3" stroke="rgba(18,56,24,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(59.3,138.9) rotate(-79.5)">
+        <path d="M0 14.0 Q14.1 3.6 0 -14.0 Q-14.1 3.6 0 14.0Z"
+              fill="rgba(24,70,30,0.53)" stroke="rgba(38,102,46,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(18,56,24,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(529.2,141.1) rotate(14.3)">
+        <path d="M0 14.0 Q11.1 3.6 0 -14.0 Q-11.1 3.6 0 14.0Z"
+              fill="rgba(24,70,30,0.53)" stroke="rgba(38,102,46,0.19)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(18,56,24,0.16)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(51.4,141.1) rotate(-57.5)">
+        <path d="M0 14.0 Q10.9 3.6 0 -14.0 Q-10.9 3.6 0 14.0Z"
+              fill="rgba(24,70,30,0.53)" stroke="rgba(38,102,46,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(39.3,141.4) rotate(-69.0)">
+        <path d="M0 14.0 Q12.6 3.6 0 -14.0 Q-12.6 3.6 0 14.0Z"
+              fill="rgba(24,70,30,0.57)" stroke="rgba(38,102,46,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(18,56,24,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(79.0,141.5) rotate(-16.9)">
+        <path d="M0 12.5 Q9.4 3.3 0 -12.5 Q-9.4 3.3 0 12.5Z"
+              fill="rgba(24,70,30,0.48)" stroke="rgba(38,102,46,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="12.5" x2="0" y2="-12.5" stroke="rgba(18,56,24,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(105.5,142.0) rotate(-13.8)">
+        <path d="M0 12.0 Q12.2 3.1 0 -12.0 Q-12.2 3.1 0 12.0Z"
+              fill="rgba(24,70,30,0.49)" stroke="rgba(38,102,46,0.25)" stroke-width="0.45"/>
+        <line x1="0" y1="12.0" x2="0" y2="-12.0" stroke="rgba(18,56,24,0.21)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(464.5,142.0) rotate(45.7)">
+        <path d="M0 12.8 Q8.5 3.3 0 -12.8 Q-8.5 3.3 0 12.8Z"
+              fill="rgba(24,70,30,0.49)" stroke="rgba(38,102,46,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="12.8" x2="0" y2="-12.8" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(20.1,142.1) rotate(-127.1)">
+        <path d="M0 12.2 Q9.1 3.2 0 -12.2 Q-9.1 3.2 0 12.2Z"
+              fill="rgba(24,70,30,0.47)" stroke="rgba(38,102,46,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="12.2" x2="0" y2="-12.2" stroke="rgba(18,56,24,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(104.1,142.1) rotate(-36.2)">
+        <path d="M0 13.7 Q9.2 3.6 0 -13.7 Q-9.2 3.6 0 13.7Z"
+              fill="rgba(24,70,30,0.5)" stroke="rgba(38,102,46,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="13.7" x2="0" y2="-13.7" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(528.3,142.3) rotate(61.2)">
+        <path d="M0 14.0 Q14.1 3.6 0 -14.0 Q-14.1 3.6 0 14.0Z"
+              fill="rgba(24,70,30,0.51)" stroke="rgba(38,102,46,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(506.6,142.4) rotate(67.3)">
+        <path d="M0 14.0 Q13.0 3.6 0 -14.0 Q-13.0 3.6 0 14.0Z"
+              fill="rgba(24,70,30,0.53)" stroke="rgba(38,102,46,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(18,56,24,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(486.3,142.5) rotate(-6.5)">
+        <path d="M0 11.7 Q10.4 3.0 0 -11.7 Q-10.4 3.0 0 11.7Z"
+              fill="rgba(24,70,30,0.55)" stroke="rgba(38,102,46,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="11.7" x2="0" y2="-11.7" stroke="rgba(18,56,24,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(8.7,142.9) rotate(-49.5)">
+        <path d="M0 14.0 Q11.5 3.6 0 -14.0 Q-11.5 3.6 0 14.0Z"
+              fill="rgba(24,70,30,0.47)" stroke="rgba(38,102,46,0.25)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(18,56,24,0.21)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(425.7,143.1) rotate(20.1)">
+        <path d="M0 11.7 Q8.5 3.0 0 -11.7 Q-8.5 3.0 0 11.7Z"
+              fill="rgba(34,92,42,0.48)" stroke="rgba(52,130,62,0.3)" stroke-width="0.45"/>
+        <line x1="0" y1="11.7" x2="0" y2="-11.7" stroke="rgba(26,74,34,0.26)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(397.3,143.1) rotate(-32.9)">
+        <path d="M0 10.2 Q10.3 2.7 0 -10.2 Q-10.3 2.7 0 10.2Z"
+              fill="rgba(34,92,42,0.51)" stroke="rgba(52,130,62,0.29)" stroke-width="0.45"/>
+        <line x1="0" y1="10.2" x2="0" y2="-10.2" stroke="rgba(26,74,34,0.25)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(49.9,143.2) rotate(-12.0)">
+        <path d="M0 12.7 Q12.5 3.3 0 -12.7 Q-12.5 3.3 0 12.7Z"
+              fill="rgba(34,92,42,0.51)" stroke="rgba(52,130,62,0.3)" stroke-width="0.45"/>
+        <line x1="0" y1="12.7" x2="0" y2="-12.7" stroke="rgba(26,74,34,0.26)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(497.6,143.5) rotate(23.9)">
+        <path d="M0 12.1 Q11.2 3.1 0 -12.1 Q-11.2 3.1 0 12.1Z"
+              fill="rgba(34,92,42,0.56)" stroke="rgba(52,130,62,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="12.1" x2="0" y2="-12.1" stroke="rgba(26,74,34,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(171.6,144.0) rotate(64.6)">
+        <path d="M0 8.0 Q7.9 2.1 0 -8.0 Q-7.9 2.1 0 8.0Z"
+              fill="rgba(34,92,42,0.5)" stroke="rgba(52,130,62,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="8.0" x2="0" y2="-8.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(175.4,144.4) rotate(-36.6)">
+        <path d="M0 6.5 Q4.3 1.7 0 -6.5 Q-4.3 1.7 0 6.5Z"
+              fill="rgba(34,92,42,0.5)" stroke="rgba(52,130,62,0.25)" stroke-width="0.45"/>
+        <line x1="0" y1="6.5" x2="0" y2="-6.5" stroke="rgba(26,74,34,0.21)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(463.1,144.5) rotate(13.1)">
+        <path d="M0 13.2 Q13.1 3.4 0 -13.2 Q-13.1 3.4 0 13.2Z"
+              fill="rgba(34,92,42,0.52)" stroke="rgba(52,130,62,0.26)" stroke-width="0.45"/>
+        <line x1="0" y1="13.2" x2="0" y2="-13.2" stroke="rgba(26,74,34,0.22)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(480.5,144.6) rotate(53.7)">
+        <path d="M0 14.0 Q10.6 3.6 0 -14.0 Q-10.6 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.47)" stroke="rgba(52,130,62,0.26)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.22)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(419.8,144.8) rotate(1.6)">
+        <path d="M0 14.0 Q11.8 3.6 0 -14.0 Q-11.8 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.48)" stroke="rgba(52,130,62,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(89.8,144.8) rotate(-61.6)">
+        <path d="M0 13.4 Q9.5 3.5 0 -13.4 Q-9.5 3.5 0 13.4Z"
+              fill="rgba(34,92,42,0.53)" stroke="rgba(52,130,62,0.26)" stroke-width="0.45"/>
+        <line x1="0" y1="13.4" x2="0" y2="-13.4" stroke="rgba(26,74,34,0.22)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(94.0,145.0) rotate(-8.3)">
+        <path d="M0 13.8 Q12.6 3.6 0 -13.8 Q-12.6 3.6 0 13.8Z"
+              fill="rgba(34,92,42,0.5)" stroke="rgba(52,130,62,0.29)" stroke-width="0.45"/>
+        <line x1="0" y1="13.8" x2="0" y2="-13.8" stroke="rgba(26,74,34,0.25)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(43.2,145.1) rotate(-50.0)">
+        <path d="M0 11.6 Q7.3 3.0 0 -11.6 Q-7.3 3.0 0 11.6Z"
+              fill="rgba(34,92,42,0.54)" stroke="rgba(52,130,62,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="11.6" x2="0" y2="-11.6" stroke="rgba(26,74,34,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(6.6,145.3) rotate(-48.4)">
+        <path d="M0 13.8 Q13.2 3.6 0 -13.8 Q-13.2 3.6 0 13.8Z"
+              fill="rgba(34,92,42,0.5)" stroke="rgba(52,130,62,0.26)" stroke-width="0.45"/>
+        <line x1="0" y1="13.8" x2="0" y2="-13.8" stroke="rgba(26,74,34,0.22)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(400.0,145.3) rotate(-1.5)">
+        <path d="M0 12.6 Q12.1 3.3 0 -12.6 Q-12.1 3.3 0 12.6Z"
+              fill="rgba(34,92,42,0.53)" stroke="rgba(52,130,62,0.27)" stroke-width="0.45"/>
+        <line x1="0" y1="12.6" x2="0" y2="-12.6" stroke="rgba(26,74,34,0.23)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(98.6,145.3) rotate(17.7)">
+        <path d="M0 11.8 Q7.8 3.1 0 -11.8 Q-7.8 3.1 0 11.8Z"
+              fill="rgba(34,92,42,0.54)" stroke="rgba(52,130,62,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="11.8" x2="0" y2="-11.8" stroke="rgba(26,74,34,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(491.4,145.6) rotate(34.8)">
+        <path d="M0 14.0 Q12.2 3.6 0 -14.0 Q-12.2 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.46)" stroke="rgba(52,130,62,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(403.2,146.0) rotate(46.4)">
+        <path d="M0 12.2 Q11.5 3.2 0 -12.2 Q-11.5 3.2 0 12.2Z"
+              fill="rgba(34,92,42,0.51)" stroke="rgba(52,130,62,0.26)" stroke-width="0.45"/>
+        <line x1="0" y1="12.2" x2="0" y2="-12.2" stroke="rgba(26,74,34,0.22)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(506.6,146.3) rotate(4.5)">
+        <path d="M0 14.0 Q10.6 3.6 0 -14.0 Q-10.6 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.52)" stroke="rgba(52,130,62,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(413.6,146.5) rotate(-24.0)">
+        <path d="M0 13.3 Q9.0 3.5 0 -13.3 Q-9.0 3.5 0 13.3Z"
+              fill="rgba(34,92,42,0.48)" stroke="rgba(52,130,62,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="13.3" x2="0" y2="-13.3" stroke="rgba(26,74,34,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(417.7,146.9) rotate(-0.4)">
+        <path d="M0 10.8 Q10.0 2.8 0 -10.8 Q-10.0 2.8 0 10.8Z"
+              fill="rgba(34,92,42,0.44)" stroke="rgba(52,130,62,0.29)" stroke-width="0.45"/>
+        <line x1="0" y1="10.8" x2="0" y2="-10.8" stroke="rgba(26,74,34,0.25)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(364.5,147.0) rotate(17.9)">
+        <path d="M0 11.1 Q9.3 2.9 0 -11.1 Q-9.3 2.9 0 11.1Z"
+              fill="rgba(34,92,42,0.49)" stroke="rgba(52,130,62,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="11.1" x2="0" y2="-11.1" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(488.8,147.1) rotate(11.7)">
+        <path d="M0 14.0 Q9.5 3.6 0 -14.0 Q-9.5 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.49)" stroke="rgba(52,130,62,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(142.9,147.8) rotate(-22.0)">
+        <path d="M0 10.8 Q8.9 2.8 0 -10.8 Q-8.9 2.8 0 10.8Z"
+              fill="rgba(34,92,42,0.5)" stroke="rgba(52,130,62,0.26)" stroke-width="0.45"/>
+        <line x1="0" y1="10.8" x2="0" y2="-10.8" stroke="rgba(26,74,34,0.22)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(531.4,147.8) rotate(21.2)">
+        <path d="M0 14.0 Q9.8 3.6 0 -14.0 Q-9.8 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.53)" stroke="rgba(52,130,62,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(12.1,148.1) rotate(-84.0)">
+        <path d="M0 14.0 Q9.0 3.6 0 -14.0 Q-9.0 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.45)" stroke="rgba(52,130,62,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(509.5,148.1) rotate(50.9)">
+        <path d="M0 14.0 Q12.8 3.6 0 -14.0 Q-12.8 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.5)" stroke="rgba(52,130,62,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(34.4,148.3) rotate(-96.9)">
+        <path d="M0 14.0 Q12.5 3.6 0 -14.0 Q-12.5 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.44)" stroke="rgba(52,130,62,0.25)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.21)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(465.9,148.3) rotate(64.6)">
+        <path d="M0 14.0 Q12.1 3.6 0 -14.0 Q-12.1 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.56)" stroke="rgba(52,130,62,0.27)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.23)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(53.3,148.5) rotate(-24.5)">
+        <path d="M0 13.3 Q11.2 3.4 0 -13.3 Q-11.2 3.4 0 13.3Z"
+              fill="rgba(34,92,42,0.46)" stroke="rgba(52,130,62,0.25)" stroke-width="0.45"/>
+        <line x1="0" y1="13.3" x2="0" y2="-13.3" stroke="rgba(26,74,34,0.21)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(47.2,148.6) rotate(-20.2)">
+        <path d="M0 14.0 Q14.2 3.6 0 -14.0 Q-14.2 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.47)" stroke="rgba(52,130,62,0.27)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.23)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(455.2,148.7) rotate(17.1)">
+        <path d="M0 14.0 Q11.7 3.6 0 -14.0 Q-11.7 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.49)" stroke="rgba(52,130,62,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(40.2,148.8) rotate(-55.6)">
+        <path d="M0 14.0 Q13.6 3.6 0 -14.0 Q-13.6 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.48)" stroke="rgba(52,130,62,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(4.7,149.0) rotate(-57.3)">
+        <path d="M0 14.0 Q13.5 3.6 0 -14.0 Q-13.5 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.44)" stroke="rgba(52,130,62,0.29)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.25)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(70.3,149.1) rotate(-32.6)">
+        <path d="M0 14.0 Q11.6 3.6 0 -14.0 Q-11.6 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.47)" stroke="rgba(52,130,62,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(39.7,149.6) rotate(-46.3)">
+        <path d="M0 14.0 Q11.5 3.6 0 -14.0 Q-11.5 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.52)" stroke="rgba(52,130,62,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(123.5,149.6) rotate(20.6)">
+        <path d="M0 11.2 Q7.4 2.9 0 -11.2 Q-7.4 2.9 0 11.2Z"
+              fill="rgba(34,92,42,0.55)" stroke="rgba(52,130,62,0.27)" stroke-width="0.45"/>
+        <line x1="0" y1="11.2" x2="0" y2="-11.2" stroke="rgba(26,74,34,0.23)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(368.7,149.7) rotate(18.6)">
+        <path d="M0 9.7 Q7.9 2.5 0 -9.7 Q-7.9 2.5 0 9.7Z"
+              fill="rgba(34,92,42,0.5)" stroke="rgba(52,130,62,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="9.7" x2="0" y2="-9.7" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(172.3,149.8) rotate(27.9)">
+        <path d="M0 10.7 Q8.6 2.8 0 -10.7 Q-8.6 2.8 0 10.7Z"
+              fill="rgba(34,92,42,0.51)" stroke="rgba(52,130,62,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="10.7" x2="0" y2="-10.7" stroke="rgba(26,74,34,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(450.3,150.5) rotate(54.8)">
+        <path d="M0 13.9 Q9.1 3.6 0 -13.9 Q-9.1 3.6 0 13.9Z"
+              fill="rgba(34,92,42,0.51)" stroke="rgba(52,130,62,0.27)" stroke-width="0.45"/>
+        <line x1="0" y1="13.9" x2="0" y2="-13.9" stroke="rgba(26,74,34,0.23)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(520.5,150.8) rotate(67.6)">
+        <path d="M0 14.0 Q14.2 3.6 0 -14.0 Q-14.2 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.52)" stroke="rgba(52,130,62,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(108.0,151.4) rotate(-3.0)">
+        <path d="M0 14.0 Q8.8 3.6 0 -14.0 Q-8.8 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.45)" stroke="rgba(52,130,62,0.27)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.23)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(126.6,151.4) rotate(35.9)">
+        <path d="M0 13.6 Q9.4 3.5 0 -13.6 Q-9.4 3.5 0 13.6Z"
+              fill="rgba(34,92,42,0.56)" stroke="rgba(52,130,62,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="13.6" x2="0" y2="-13.6" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(47.9,151.6) rotate(-61.9)">
+        <path d="M0 14.0 Q11.5 3.6 0 -14.0 Q-11.5 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.47)" stroke="rgba(52,130,62,0.3)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.26)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(39.9,152.7) rotate(-34.8)">
+        <path d="M0 14.0 Q12.1 3.6 0 -14.0 Q-12.1 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.52)" stroke="rgba(52,130,62,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(407.7,152.7) rotate(-2.1)">
+        <path d="M0 11.9 Q10.8 3.1 0 -11.9 Q-10.8 3.1 0 11.9Z"
+              fill="rgba(34,92,42,0.45)" stroke="rgba(52,130,62,0.28)" stroke-width="0.45"/>
+        <line x1="0" y1="11.9" x2="0" y2="-11.9" stroke="rgba(26,74,34,0.24)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(366.6,153.0) rotate(36.3)">
+        <path d="M0 12.9 Q12.1 3.4 0 -12.9 Q-12.1 3.4 0 12.9Z"
+              fill="rgba(34,92,42,0.56)" stroke="rgba(52,130,62,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="12.9" x2="0" y2="-12.9" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(363.4,153.0) rotate(-11.0)">
+        <path d="M0 10.5 Q10.7 2.7 0 -10.5 Q-10.7 2.7 0 10.5Z"
+              fill="rgba(34,92,42,0.45)" stroke="rgba(52,130,62,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="10.5" x2="0" y2="-10.5" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(482.2,153.6) rotate(34.2)">
+        <path d="M0 14.0 Q13.4 3.6 0 -14.0 Q-13.4 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.52)" stroke="rgba(52,130,62,0.26)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.22)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(449.2,153.7) rotate(23.0)">
+        <path d="M0 14.0 Q11.7 3.6 0 -14.0 Q-11.7 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.48)" stroke="rgba(52,130,62,0.28)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.24)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(53.8,153.7) rotate(-40.3)">
+        <path d="M0 14.0 Q14.0 3.6 0 -14.0 Q-14.0 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.51)" stroke="rgba(52,130,62,0.25)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.21)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(62.8,153.8) rotate(-31.8)">
+        <path d="M0 14.0 Q12.6 3.6 0 -14.0 Q-12.6 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.45)" stroke="rgba(52,130,62,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(371.9,154.2) rotate(3.2)">
+        <path d="M0 9.7 Q8.9 2.5 0 -9.7 Q-8.9 2.5 0 9.7Z"
+              fill="rgba(34,92,42,0.5)" stroke="rgba(52,130,62,0.25)" stroke-width="0.45"/>
+        <line x1="0" y1="9.7" x2="0" y2="-9.7" stroke="rgba(26,74,34,0.21)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(4.3,154.3) rotate(-45.4)">
+        <path d="M0 14.0 Q10.1 3.6 0 -14.0 Q-10.1 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.53)" stroke="rgba(52,130,62,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(481.5,154.3) rotate(86.9)">
+        <path d="M0 14.0 Q13.0 3.6 0 -14.0 Q-13.0 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.44)" stroke="rgba(52,130,62,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(479.4,154.5) rotate(34.2)">
+        <path d="M0 13.0 Q9.6 3.4 0 -13.0 Q-9.6 3.4 0 13.0Z"
+              fill="rgba(34,92,42,0.51)" stroke="rgba(52,130,62,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="13.0" x2="0" y2="-13.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(478.1,155.3) rotate(59.3)">
+        <path d="M0 14.0 Q11.6 3.6 0 -14.0 Q-11.6 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.48)" stroke="rgba(52,130,62,0.28)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.24)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(470.8,155.8) rotate(34.6)">
+        <path d="M0 14.0 Q11.5 3.6 0 -14.0 Q-11.5 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.53)" stroke="rgba(52,130,62,0.3)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.26)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(88.0,156.4) rotate(-61.4)">
+        <path d="M0 14.0 Q9.8 3.6 0 -14.0 Q-9.8 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.56)" stroke="rgba(52,130,62,0.22)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.19)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(454.5,156.5) rotate(28.0)">
+        <path d="M0 14.0 Q11.0 3.6 0 -14.0 Q-11.0 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.53)" stroke="rgba(52,130,62,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(84.4,156.8) rotate(-40.6)">
+        <path d="M0 14.0 Q11.3 3.6 0 -14.0 Q-11.3 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.53)" stroke="rgba(52,130,62,0.29)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.25)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(34.1,156.8) rotate(-55.3)">
+        <path d="M0 14.0 Q9.8 3.6 0 -14.0 Q-9.8 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.55)" stroke="rgba(52,130,62,0.25)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.21)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(520.6,157.0) rotate(21.1)">
+        <path d="M0 14.0 Q10.5 3.6 0 -14.0 Q-10.5 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.45)" stroke="rgba(52,130,62,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(32.2,157.1) rotate(-60.3)">
+        <path d="M0 14.0 Q10.4 3.6 0 -14.0 Q-10.4 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.49)" stroke="rgba(52,130,62,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(30.0,157.4) rotate(-18.5)">
+        <path d="M0 14.0 Q9.7 3.6 0 -14.0 Q-9.7 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.44)" stroke="rgba(52,130,62,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(89.1,157.6) rotate(-77.2)">
+        <path d="M0 14.0 Q10.3 3.6 0 -14.0 Q-10.3 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.55)" stroke="rgba(52,130,62,0.24)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(60.6,157.7) rotate(-25.7)">
+        <path d="M0 14.0 Q10.9 3.6 0 -14.0 Q-10.9 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.54)" stroke="rgba(52,130,62,0.21)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.18)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(177.7,157.8) rotate(41.6)">
+        <path d="M0 13.2 Q9.1 3.4 0 -13.2 Q-9.1 3.4 0 13.2Z"
+              fill="rgba(34,92,42,0.47)" stroke="rgba(52,130,62,0.2)" stroke-width="0.45"/>
+        <line x1="0" y1="13.2" x2="0" y2="-13.2" stroke="rgba(26,74,34,0.17)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(69.8,157.8) rotate(-42.4)">
+        <path d="M0 14.0 Q11.5 3.6 0 -14.0 Q-11.5 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.46)" stroke="rgba(52,130,62,0.29)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.25)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(79.4,158.2) rotate(-39.9)">
+        <path d="M0 13.7 Q9.9 3.6 0 -13.7 Q-9.9 3.6 0 13.7Z"
+              fill="rgba(34,92,42,0.51)" stroke="rgba(52,130,62,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="13.7" x2="0" y2="-13.7" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(52.6,158.4) rotate(-36.7)">
+        <path d="M0 14.0 Q12.7 3.6 0 -14.0 Q-12.7 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.48)" stroke="rgba(52,130,62,0.23)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.20)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(59.7,158.4) rotate(-49.3)">
+        <path d="M0 14.0 Q11.6 3.6 0 -14.0 Q-11.6 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.53)" stroke="rgba(52,130,62,0.25)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.21)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(495.9,158.5) rotate(62.1)">
+        <path d="M0 14.0 Q12.9 3.6 0 -14.0 Q-12.9 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.51)" stroke="rgba(52,130,62,0.29)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.25)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(411.8,158.7) rotate(40.9)">
+        <path d="M0 14.0 Q13.6 3.6 0 -14.0 Q-13.6 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.52)" stroke="rgba(52,130,62,0.27)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.23)" stroke-width="0.32"/>
+      </g>
+      <g transform="translate(162.2,158.9) rotate(41.9)">
+        <path d="M0 14.0 Q8.9 3.6 0 -14.0 Q-8.9 3.6 0 14.0Z"
+              fill="rgba(34,92,42,0.45)" stroke="rgba(52,130,62,0.3)" stroke-width="0.45"/>
+        <line x1="0" y1="14.0" x2="0" y2="-14.0" stroke="rgba(26,74,34,0.26)" stroke-width="0.32"/>
+      </g>
+    </g>
+  </svg>
+
+  <!-- ── Content ── -->
+  <div class="content">
+    <p class="eyebrow">— you have been chosen. resistance is futile. —</p>
+    <div class="rule"><div class="rule-line"></div><span class="rule-sym">✦ ✦ ✦</span><div class="rule-line"></div></div>
+
+    <h1 class="headline">Midnight<br>Soirée<sup style="font-size:18px; vertical-align:super; opacity:0.7;">✦</sup></h1>
+    <p class="subtext">a gathering in honour of</p>
+    <p class="name">Annika</p>
+
+    <!-- Mushroom ring illustration — centre three glow -->
+    <div class="illustration">
+      <svg viewBox="0 0 160 80" xmlns="http://www.w3.org/2000/svg" width="160" height="80">
+        <g fill="none">
+          <path d="M20 68 Q80 55 140 68" stroke="rgba(60,120,60,0.3)" stroke-width="1"/>
+          <!-- Outer two — subtle glow -->
+          <g transform="translate(30,68)">
+            <circle class="ring-glow-ol" cx="0" cy="-18" r="8" fill="rgba(60,200,80,0.20)"/>
+            <path d="M0 0 L0 -14" stroke="rgba(200,180,150,0.50)" stroke-width="1.5"/>
+            <path class="ring-cap-ol" d="M-9 -14 Q0 -26 9 -14Z" fill="rgba(78,165,88,0.42)" stroke="rgba(118,208,128,0.28)" stroke-width="0.5"/>
+            <circle cx="-2" cy="-16" r="0.8" fill="rgba(200,255,210,0.28)"/>
+          </g>
+          <g transform="translate(130,68)">
+            <circle class="ring-glow-or" cx="0" cy="-18" r="8" fill="rgba(60,200,80,0.20)"/>
+            <path d="M0 0 L0 -14" stroke="rgba(200,180,150,0.50)" stroke-width="1.5"/>
+            <path class="ring-cap-or" d="M-9 -14 Q0 -26 9 -14Z" fill="rgba(78,165,88,0.42)" stroke="rgba(118,208,128,0.28)" stroke-width="0.5"/>
+          </g>
+          <!-- Inner two — subtle glow -->
+          <g transform="translate(55,64)">
+            <circle class="ring-glow" cx="0" cy="-18" r="9" fill="rgba(60,200,80,0.22)"/>
+            <path d="M0 0 L0 -18" stroke="rgba(200,180,150,0.55)" stroke-width="1.8"/>
+            <path class="ring-cap2" d="M-12 -18 Q0 -32 12 -18Z" fill="rgba(80,190,100,0.60)" stroke="rgba(120,240,140,0.40)" stroke-width="0.5"/>
+          </g>
+          <g transform="translate(105,64)">
+            <circle class="ring-glow3" cx="0" cy="-18" r="9" fill="rgba(60,200,80,0.22)"/>
+            <path d="M0 0 L0 -18" stroke="rgba(200,180,150,0.55)" stroke-width="1.8"/>
+            <path class="ring-cap3" d="M-12 -18 Q0 -32 12 -18Z" fill="rgba(80,190,100,0.60)" stroke="rgba(120,240,140,0.40)" stroke-width="0.5"/>
+          </g>
+          <!-- Centre tallest — brightest glow -->
+          <g transform="translate(80,61)">
+            <circle class="ring-glow2" cx="0" cy="-26" r="14" fill="rgba(60,210,85,0.26)"/>
+            <circle class="ring-glow2" cx="0" cy="-26" r="8"  fill="rgba(80,230,100,0.20)"/>
+            <path d="M0 0 L0 -22" stroke="rgba(210,190,160,0.6)" stroke-width="2"/>
+            <path class="ring-cap" d="M-14 -22 Q0 -38 14 -22Z" fill="rgba(70,180,90,0.70)" stroke="rgba(120,240,130,0.55)" stroke-width="0.6"/>
+            <circle cx="-4" cy="-28" r="1.3" fill="rgba(200,255,210,0.48)"/>
+            <circle cx="4"  cy="-26" r="1.0" fill="rgba(200,255,210,0.38)"/>
+          </g>
+          <!-- Fern fronds -->
+          <path d="M10 68 Q0 55 8 45 Q5 55 15 52" stroke="rgba(40,130,50,0.45)" stroke-width="1" stroke-linecap="round"/>
+          <path d="M150 68 Q160 55 152 45 Q155 55 145 52" stroke="rgba(40,130,50,0.45)" stroke-width="1" stroke-linecap="round"/>
+          <!-- Firefly dots -->
+          <circle cx="22" cy="45" r="1.8" fill="rgba(160,255,100,0.7)"/>
+          <circle cx="48" cy="35" r="1.5" fill="rgba(160,255,100,0.5)"/>
+          <circle cx="118" cy="38" r="1.8" fill="rgba(160,255,100,0.65)"/>
+          <circle cx="145" cy="48" r="1.4" fill="rgba(160,255,100,0.45)"/>
+          <circle cx="22" cy="45" r="5"   fill="rgba(120,255,80,0.10)"/>
+          <circle cx="118" cy="38" r="5"  fill="rgba(120,255,80,0.08)"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="rule" style="animation-delay:0.7s"><div class="rule-line"></div><span class="rule-sym">✦ ✦ ✦</span><div class="rule-line"></div></div>
+
+    <p class="verse">
+      you are cordially summoned to appear<br>
+      in the enchanted realm of Top 14.<br>
+      <em style="font-size:13px; opacity:0.7">(in lieu of gifts, the fae court kindly requests<br>an offering of drinks or snacks.<br>the forest spirits are very specific about this.)<sup style="font-size:8px;">✦✦</sup></em>
+    </p>
+
+    <div class="rule" style="animation-delay:0.8s"><div class="rule-line"></div><span class="rule-sym">✦ ✦ ✦</span><div class="rule-line"></div></div>
+
+    <div class="details">
+      <div class="detail-row">
+        <span class="dl">When</span>
+        <span class="dv"><strong>Saturday, 7th of March</strong><br>at the seventh hour & the seventh minute</span>
+      </div>
+      <div class="detail-row">
+        <span class="dl">Where</span>
+        <span class="dv"><strong>The Treetop Sanctum</strong><br>Alberstraße 15, Top 14</span>
+      </div>
+      <div class="detail-row">
+        <span class="dl">Wear</span>
+        <span class="dv"><strong>Your finest fairy attire</strong><br>(... or any joggers you find comfy)</span>
+      </div>
+    </div>
+
+    <div class="rsvp-block">
+      <div class="rsvp-label">send word before the 1st of March</div>
+      <div class="rsvp-contact">
+        by carrier pigeon, smoke signal,<br>
+        or enchanted whisper to the nearest oak
+      </div>
+    </div>
+
+    <p style="font-family:'Cormorant Garamond',serif; font-style:italic; font-size:11px; color:rgba(140,200,120,0.35); margin-top:18px; line-height:1.6;">
+      ✦ no guarantees the host remains conscious until midnight<br>
+      ✦✦ those seeking inspiration for their food & drink offering may consult <a href="https://docs.google.com/spreadsheets/d/16qIUrqjHtAcbdqqIaU9PgwNYRS1KPVp-XLa7zUCKUhY/edit?usp=sharing" style="color:rgba(140,200,120,0.5); text-decoration:underline;">the ancient scroll of provisions</a>
+    </p>
+  </div>
+
+</div><!-- end .card -->
+
+<script>
+const card = document.querySelector('.card');
+const W = () => card.offsetWidth;
+const H = () => card.offsetHeight;
+
+// ── FIREFLIES ──
+(function() {
+  const c = document.getElementById('cvFf');
+  const ctx = c.getContext('2d');
+  c.width = W(); c.height = H();
+  const flies = Array.from({length: 34}, () => ({
+    x: Math.random() * c.width,
+    y: Math.random() * c.height * 0.72 + c.height * 0.1,
+    vx: (Math.random() - 0.5) * 0.4,
+    vy: (Math.random() - 0.5) * 0.3,
+    phase: Math.random() * Math.PI * 2,
+    speed: 0.007 + Math.random() * 0.013,
+    r: 1.1 + Math.random() * 1.5,
+  }));
+  function draw() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    flies.forEach(f => {
+      f.phase += f.speed;
+      f.x += f.vx + Math.sin(f.phase * 0.7) * 0.3;
+      f.y += f.vy + Math.cos(f.phase * 0.5) * 0.22;
+      if (f.x < 0) f.x = c.width;
+      if (f.x > c.width) f.x = 0;
+      if (f.y < 55) f.y = c.height * 0.68;
+      if (f.y > c.height - 55) f.y = 80;
+      const alpha = (Math.sin(f.phase) * 0.5 + 0.5) * 0.8 + 0.1;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(140,255,100,${alpha})`;
+      ctx.fill();
+      const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 7);
+      g.addColorStop(0, `rgba(100,220,80,${alpha * 0.28})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r * 7, 0, Math.PI * 2);
+      ctx.fillStyle = g;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── GROUND FOG — soft, layered ──
+(function() {
+  const c = document.getElementById('cvFog');
+  const ctx = c.getContext('2d');
+  c.width = W(); c.height = H();
+  const groundBlobs = Array.from({length: 10}, (_, i) => ({
+    x: (i / 9) * c.width * 1.2 - c.width * 0.1,
+    y: c.height * 0.80 + Math.random() * 30,
+    vx: (Math.random() - 0.5) * 0.22,
+    vy: 0,
+    r: 110 + Math.random() * 120,
+    phase: Math.random() * Math.PI * 2,
+    alpha: 0.08 + Math.random() * 0.05,
+  }));
+  const midBlobs = Array.from({length: 7}, (_, i) => ({
+    x: (i / 6) * c.width * 1.1 - c.width * 0.05,
+    y: c.height * 0.70 + Math.random() * 40,
+    vx: (Math.random() - 0.5) * 0.16,
+    vy: -0.03 - Math.random() * 0.04,
+    r: 85 + Math.random() * 90,
+    phase: Math.random() * Math.PI * 2,
+    alpha: 0.05 + Math.random() * 0.04,
+  }));
+  const wispBlobs = Array.from({length: 5}, (_, i) => ({
+    x: (i / 4) * c.width,
+    y: c.height * 0.60 + Math.random() * 50,
+    vx: (Math.random() - 0.5) * 0.12,
+    vy: -0.05 - Math.random() * 0.06,
+    r: 60 + Math.random() * 65,
+    phase: Math.random() * Math.PI * 2,
+    alpha: 0.03 + Math.random() * 0.025,
+  }));
+  function drawBlob(b, r, g, bl) {
+    b.phase += 0.003;
+    b.x += b.vx + Math.sin(b.phase) * 0.35;
+    b.y += b.vy;
+    if (b.y < c.height * 0.35) { b.y = c.height * 0.82 + Math.random() * 30; b.x = Math.random() * c.width; }
+    if (b.x < -200) b.x = c.width + 60;
+    if (b.x > c.width + 200) b.x = -60;
+    const grad = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+    grad.addColorStop(0,    `rgba(${r},${g},${bl},${b.alpha})`);
+    grad.addColorStop(0.3,  `rgba(${r},${g},${bl},${b.alpha * 0.6})`);
+    grad.addColorStop(0.65, `rgba(${r},${g},${bl},${b.alpha * 0.2})`);
+    grad.addColorStop(1,    'rgba(0,0,0,0)');
+    ctx.beginPath();
+    ctx.ellipse(b.x, b.y, b.r, b.r * 0.38, 0, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+  }
+  function draw() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    groundBlobs.forEach(b => drawBlob(b, 120, 200, 140));
+    midBlobs.forEach(b    => drawBlob(b, 100, 185, 125));
+    wispBlobs.forEach(b   => drawBlob(b, 140, 210, 155));
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
